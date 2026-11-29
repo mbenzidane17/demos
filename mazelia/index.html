@@ -1,0 +1,1931 @@
+<title>MAZELIA for Capgemini</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Palette Capgemini : Capgemini Blue, Vibrant Blue, Deep Purple, Tech Red, Zest Green, Dark Grey. Police de marque : Ubuntu.
+   Layout: SaaS shell — fixed sidebar on desktop, tab bar on phone, end-to-end journey Source → Match → Fairness → HR Insights → Candidate Experience. Single light theme by design (client palette). */
+:root {
+  --bg: #F4F6F9; --surface: #FFFFFF; --ink: #272936; --muted: #5E6170; --line: #E2E4EA;
+  --purple: #2B0A3D; --techred: #FF304C; --zest: #95E616;
+  --cap: #0070AD; --vib: #12ABDB; --emer: #10B981; --amb: #F59E0B;
+  --font-body: "Ubuntu", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Ubuntu", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+html, body { background: var(--bg); color: var(--ink); }
+body { font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+#root { overflow-x: clip; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3, .font-display { font-family: var(--font-display); text-wrap: balance; }
+.tnum { font-variant-numeric: tabular-nums; }
+.eyebrow { letter-spacing: .08em; text-transform: uppercase; font-size: 11px; font-weight: 600; }
+.fade-in { animation: fadeIn .35s ease both; }
+.pop { animation: pop .45s cubic-bezier(.2,.8,.2,1) both; transform-origin: center; transform-box: fill-box; }
+@keyframes fadeIn { from { opacity: .0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes pop { from { opacity: .2; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+input[type=range] { accent-color: var(--cap); }
+:focus-visible { outline: 2px solid var(--vib); outline-offset: 2px; border-radius: 6px; }
+.redact { background: repeating-linear-gradient(135deg, #002E5D 0 6px, #0A4479 6px 12px); color: #fff; }
+.scroll-x { overflow-x: auto; scrollbar-width: none; }
+.scroll-x::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { cap: '#0070AD', vib: '#12ABDB', emer: '#10B981', amb: '#F59E0B', canvas: '#F4F6F9', ink: '#002E5D', dgrey: '#272936', muted: '#5E6170', line: '#E2E4EA', navy: '#002E5D', purple: '#2B0A3D', techred: '#FF304C', zest: '#95E616' },
+  fontFamily: { sans: ['Ubuntu','system-ui','sans-serif'], display: ['Ubuntu','system-ui','sans-serif'], mono: ['"JetBrains Mono"','ui-monospace','monospace'] }
+} } };
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useRef } = React;
+
+/* =====================================================================
+   PRIMITIVES
+   ===================================================================== */
+function Icon({ name, size = 18, className = '', strokeWidth = 2 }) {
+  const lib = window.lucide && window.lucide.icons;
+  const node = lib && (lib[name] || lib.Circle);
+  if (!node) return <span style={{ width: size, height: size, display: 'inline-block' }} />;
+  const children = node[0] === 'svg' ? node[2] : node;
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={'shrink-0 ' + className} aria-hidden="true">
+      {children.map(([tag, attrs], i) => React.createElement(tag, { key: i, ...attrs }))}
+    </svg>
+  );
+}
+
+function Tip({ text, children, align = 'center', width = 'w-64' }) {
+  const pos = align === 'left' ? 'left-0' : align === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2';
+  return (
+    <span className="relative group inline-flex items-center align-middle" tabIndex={0}>
+      {children || <Icon name="Info" size={14} className="text-slate-400 group-hover:text-cap cursor-help" />}
+      <span role="tooltip" className={`pointer-events-none absolute z-50 bottom-full mb-2 ${pos} ${width} max-w-[80vw] rounded-lg bg-ink text-white text-xs font-normal normal-case tracking-normal leading-relaxed px-3 py-2 opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 group-focus:opacity-100 group-focus:translate-y-0 transition shadow-xl text-left whitespace-normal`}>{text}</span>
+    </span>
+  );
+}
+
+const Card = ({ className = '', children }) => <div className={`bg-white rounded-xl border border-line ${className}`}>{children}</div>;
+
+function Pill({ tone = 'slate', icon, children, className = '' }) {
+  const tones = {
+    slate: 'bg-slate-100 text-slate-700', cap: 'bg-cap/10 text-cap', vib: 'bg-vib/10 text-[#0b7fa6]',
+    emer: 'bg-emer/10 text-[#047857]', amb: 'bg-amb/15 text-[#a16207]', ink: 'bg-ink text-white',
+    red: 'bg-techred/10 text-[#C4122F]', purple: 'bg-purple/10 text-purple', zest: 'bg-zest/25 text-[#3F6B00]'
+  };
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${tones[tone]} ${className}`}>{icon && <Icon name={icon} size={12} />}{children}</span>;
+}
+
+function Seg({ value, onChange, options, size = 'sm' }) {
+  return (
+    <div className="inline-flex flex-wrap rounded-lg bg-canvas p-1 text-xs font-semibold">
+      {options.map(([k, l]) => (
+        <button key={k} onClick={() => onChange(k)} className={`px-3 py-1.5 rounded-md whitespace-nowrap transition ${value === k ? 'bg-white shadow-sm text-cap' : 'text-muted hover:text-ink'}`}>{l}</button>
+      ))}
+    </div>
+  );
+}
+
+function Bar({ value, max, color }) {
+  return (
+    <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+      <div className="h-full rounded-full" style={{ width: Math.max(0, Math.min(100, (value / max) * 100)) + '%', background: color, transition: 'width .6s ease' }} />
+    </div>
+  );
+}
+
+const fmt = n => Math.round(n).toLocaleString('fr-FR').replace(/ | /g, ' ');
+const pct = (n, d = 1) => (n * 100).toFixed(d).replace('.', ',') + ' %';
+const dec = (n, d = 2) => n.toFixed(d).replace('.', ',');
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* =====================================================================
+   RÉFÉRENTIELS
+   ===================================================================== */
+const SOURCES = [
+  { k: 'linkedin', l: 'LinkedIn', ic: 'Linkedin', c: '#0070AD' },
+  { k: 'chasse', l: 'Chasse', ic: 'Crosshair', c: '#12ABDB' },
+  { k: 'cooptation', l: 'Cooptation', ic: 'Handshake', c: '#95E616' },
+  { k: 'autre', l: 'Autre', ic: 'Shapes', c: '#9A9CA8' },
+  { k: 'spontanee', l: 'Candidature spontanée', ic: 'Inbox', c: '#2B0A3D' },
+];
+const SRC = Object.fromEntries(SOURCES.map(s => [s.k, s]));
+
+const GRADES = { alt: 'Alternant·e', A4: 'A4 – Consultant junior', A5: 'A5 – Consultant' };
+
+const STAGES = [
+  { k: 'sourcing', l: 'Sourcing' }, { k: 'screening', l: 'Screening IA' }, { k: 'interviews', l: 'Entretiens' },
+  { k: 'final', l: 'Décision' }, { k: 'offer', l: 'Offre' }, { k: 'hired', l: 'Pourvu' },
+];
+const stageIdx = k => STAGES.findIndex(s => s.k === k);
+
+const STATUS = {
+  'Nouveau': 'vib', 'Analysé': 'slate', 'Shortlist': 'cap', 'Entretien planifié': 'cap', 'Entretien réalisé': 'cap',
+  'Offre envoyée': 'amb', 'Recruté·e': 'emer', 'Non retenu·e': 'slate',
+};
+const STATUS_ICON = { 'Nouveau': 'Sparkle', 'Analysé': 'ScanSearch', 'Shortlist': 'ListChecks', 'Entretien planifié': 'CalendarClock', 'Entretien réalisé': 'CalendarCheck', 'Offre envoyée': 'Send', 'Recruté·e': 'BadgeCheck', 'Non retenu·e': 'CircleMinus' };
+
+const ADJ = {
+  prestige: { l: 'Pénalité implicite d’établissement compensée', ic: 'GraduationCap', d: 'Le matching initial sous-notait les profils issus d’établissements hors liste Targets. Cette pénalité implicite est compensée. Les profils d’Écoles Targets gardent leur score intact.' },
+  extra: { l: 'Preuves extra-académiques intégrées', ic: 'HeartHandshake', d: 'Associatif, jobs étudiants, mentorat : des compétences prouvées que le matching par mots-clés ignorait.' },
+  gap: { l: 'Interruption de parcours non pénalisée', ic: 'CalendarClock', d: 'Une période sans emploi peut refléter santé, parentalité ou aidance. Elle n’est plus pénalisée.' },
+  lexique: { l: 'Normalisation lexicale', ic: 'Type', d: 'Les formulations genrées ou de registre (« j’ai aidé à », « assistante ») sont ramenées à la compétence réellement décrite.' },
+  reconv: { l: 'Expérience transférable reconnue', ic: 'Repeat', d: 'Expériences hors secteur (restauration, commerce, armée, logistique) rattachées au référentiel de compétences.' },
+  geo: { l: 'Localisation neutralisée', ic: 'MapPin', d: 'Le code postal et la distance au site n’influencent plus le score.' },
+};
+
+/* ---------- Postes ouverts ---------- */
+const REQS0 = [
+  { id: 'R-1184', title: 'Consultant(e) Junior Transformation Digitale & Data', grade: 'A4', loc: 'Paris', stage: 'final', cv: 1420, cutoff: 72, case: 'Comparaison finale entre 2 profils après entretiens' },
+  { id: 'R-1207', title: 'Alternant(e) Data Engineer', grade: 'alt', loc: 'Lyon', stage: 'screening', cv: 86, cutoff: 70, case: 'Tri en cours : shortlist à valider' },
+  { id: 'R-1193', title: 'Consultant(e) Cloud & DevOps', grade: 'A5', loc: 'Nantes', stage: 'interviews', cv: 212, cutoff: 72, case: 'Shortlist validée, entretiens à planifier' },
+  { id: 'R-1169', title: 'Consultant(e) Cybersécurité GRC', grade: 'A5', loc: 'Rennes', stage: 'offer', cv: 158, cutoff: 74, case: 'Offre envoyée, en attente de réponse' },
+  { id: 'R-1176', title: 'Business Analyst Supply Chain', grade: 'A4', loc: 'Toulouse', stage: 'hired', cv: 340, cutoff: 73, case: 'Poste pourvu, boucle candidats à fermer' },
+  { id: 'R-1211', title: 'Alternant(e) PMO Transformation', grade: 'alt', loc: 'Paris', stage: 'sourcing', cv: 0, cutoff: 70, case: 'Annonce publiée, aucun CV reçu' },
+];
+
+/* ---------- Candidats ---------- */
+const mk = (id, src, init, adj, status, extra = {}) => ({ id, source: src, init, adj, final: init + adj.reduce((a, x) => a + x.pts, 0), status, ...extra });
+
+function genCands(reqId, n, cutoff, seed, statusFn) {
+  const r = rng(seed); const L = 'CDEFGHJLNRTW'; const out = [];
+  const srcW = [['spontanee', .38], ['linkedin', .30], ['autre', .12], ['chasse', .10], ['cooptation', .10]];
+  const pickSrc = () => { let x = r(), a = 0; for (const [k, w] of srcW) { a += w; if (x < a) return k; } return 'linkedin'; };
+  for (let i = 0; i < n; i++) {
+    const id = L[Math.floor(r() * L.length)] + '-' + (100 + Math.floor(r() * 899));
+    const init = 54 + Math.floor(r() * 30); const adj = [];
+    const target = r() < .35;
+    if (!target && r() < .55) adj.push({ k: 'prestige', pts: 2 + Math.floor(r() * 4) });
+    if (r() < .35) adj.push({ k: 'extra', pts: 3 + Math.floor(r() * 7) });
+    if (r() < .2) adj.push({ k: 'gap', pts: 2 + Math.floor(r() * 5) });
+    if (r() < .3) adj.push({ k: 'lexique', pts: Math.floor(r() * 4) });
+    if (r() < .18) adj.push({ k: 'reconv', pts: 4 + Math.floor(r() * 6) });
+    if (r() < .15) adj.push({ k: 'geo', pts: 2 + Math.floor(r() * 3) });
+    const c = mk(id, pickSrc(), init, adj.filter(a => a.pts > 0), 'Analysé', { target });
+    c.status = statusFn ? statusFn(c, cutoff) : 'Analysé';
+    out.push(c);
+  }
+  return out;
+}
+
+function initialCands() {
+  return {
+    'R-1184': [
+      mk('A-842', 'spontanee', 71, [{ k: 'extra', pts: 9 }, { k: 'prestige', pts: 4 }, { k: 'lexique', pts: 2 }, { k: 'gap', pts: 2 }], 'Entretien réalisé', { exp: true }),
+      mk('B-109', 'linkedin', 79, [], 'Entretien réalisé', { exp: true, target: true }),
+      mk('C-377', 'cooptation', 80, [{ k: 'lexique', pts: 2 }], 'Non retenu·e', { target: true }),
+      mk('D-215', 'chasse', 66, [{ k: 'reconv', pts: 8 }, { k: 'extra', pts: 5 }], 'Non retenu·e'),
+      mk('E-560', 'linkedin', 74, [{ k: 'extra', pts: 3 }], 'Non retenu·e'),
+      mk('G-118', 'linkedin', 76, [], 'Non retenu·e', { target: true }),
+      mk('H-402', 'chasse', 75, [], 'Non retenu·e', { target: true }),
+      mk('J-655', 'spontanee', 63, [{ k: 'gap', pts: 6 }, { k: 'geo', pts: 3 }], 'Non retenu·e'),
+      mk('K-990', 'autre', 70, [{ k: 'lexique', pts: 1 }], 'Non retenu·e'),
+      mk('L-233', 'spontanee', 68, [{ k: 'prestige', pts: 2 }], 'Non retenu·e'),
+      mk('M-517', 'spontanee', 61, [{ k: 'extra', pts: 4 }], 'Non retenu·e'),
+      mk('N-804', 'autre', 58, [{ k: 'geo', pts: 3 }], 'Non retenu·e'),
+    ],
+    'R-1207': genCands('R-1207', 14, 70, 7, () => 'Analysé'),
+    'R-1193': [mk('M-731', 'cooptation', 74, [{ k: 'reconv', pts: 6 }, { k: 'lexique', pts: 2 }], 'Entretien planifié', { exp: true }),
+      ...genCands('R-1193', 10, 72, 21, (c, cut) => c.final >= cut ? 'Shortlist' : 'Non retenu·e')],
+    'R-1169': [mk('V-388', 'chasse', 81, [{ k: 'extra', pts: 3 }], 'Offre envoyée', { exp: true }),
+      ...genCands('R-1169', 8, 74, 33, (c, cut) => c.final >= cut ? 'Entretien réalisé' : 'Non retenu·e')],
+    'R-1176': [
+      mk('S-077', 'spontanee', 70, [{ k: 'gap', pts: 5 }, { k: 'extra', pts: 6 }], 'Recruté·e', { exp: true }),
+      mk('P-640', 'linkedin', 78, [], 'Non retenu·e', { exp: true, itw: true, target: true }),
+      mk('K-205', 'autre', 62, [{ k: 'reconv', pts: 5 }], 'Non retenu·e', { exp: true }),
+      ...genCands('R-1176', 8, 73, 45, () => 'Non retenu·e'),
+    ],
+    'R-1211': [],
+  };
+}
+
+const FAIRNESS = {
+  'R-1184': [0.74, 0.96, 0.62, 0.94, 0.79, 0.91, 0.68, 0.89],
+};
+function fairnessFor(reqId) {
+  if (FAIRNESS[reqId]) return FAIRNESS[reqId];
+  const r = rng(reqId.split('').reduce((a, c) => a + c.charCodeAt(0), 0));
+  return Array.from({ length: 4 }).flatMap(() => [0.64 + r() * 0.16, 0.88 + r() * 0.1]);
+}
+const FAIR_SEG = ['Genre (F / H)', 'Origine académique (hors Targets / Targets)', 'Âge (26 ans et + / moins de 26 ans)', 'Parcours atypique / linéaire'];
+
+/* ---------- Fiches détaillées (cas de démonstration) ---------- */
+const PILLARS = [
+  { k: 'sf', label: 'Savoir-faire & Certifications', short: 'Savoir-faire', max: 35, icon: 'Award', color: '#0070AD',
+    desc: 'Compétences techniques et business démontrées : outils, langages, méthodes, certifications vérifiées, mises en situation réelles.' },
+  { k: 'se', label: 'Savoir-être & Maturité 360°', short: 'Savoir-être', max: 35, icon: 'HeartHandshake', color: '#12ABDB',
+    desc: 'Soft skills prouvées par des faits : engagement collectif, leadership, communication, curiosité, orientation client.' },
+  { k: 'rp', label: 'Résolution de problèmes, Agilité & Apprentissage', short: 'Résolution & Agilité', max: 30, icon: 'Lightbulb', color: '#10B981',
+    desc: 'Capacité à structurer un problème, à apprendre vite et à transférer des expériences (jobs, projets, reconversion).' },
+];
+const RADAR_LABELS = ['Tech & Data', 'Certifications', 'Savoir-être', 'Maturité 360°', 'Résolution', 'Apprentissage'];
+const TARGET_PROFILE = [75, 60, 80, 75, 75, 75];
+
+const PROFILES = {
+  'A-842': {
+    rank: 1, score: 88, pillars: { sf: 30, se: 33, rp: 25 },
+    headline: 'Profil hybride technique et métier, forte maturité comportementale',
+    identity: { name: 'Yasmine Belkacem', initials: 'YB', gender: 'Femme', age: '23 ans', address: 'Nanterre (92)', school: 'Université Paris Nanterre', degree: 'Master MIAGE, alternance', tier: 'Université publique · non-target', tierTone: 'emer' },
+    radar: [86, 90, 95, 92, 85, 82],
+    evidence: {
+      sf: [{ t: 'AWS Certified Cloud Practitioner (2025)', src: 'Certification vérifiée' }, { t: 'SQL & Python avancés : pipelines de données, tableaux de bord Power BI', src: 'Test technique 91/100' }, { t: '2 ans d’alternance Data Analyst sur un projet client réel', src: 'CV · Référence' }],
+      se: [{ t: 'Trésorier·ère d’association étudiante, budget de 18 k€', src: 'CV · Engagement' }, { t: 'Mentorat de 6 étudiant·es de L1 pendant 2 ans', src: 'Questionnaire 360°' }, { t: 'Job étudiant en vente (3 ans) en parallèle des études', src: 'CV · Expérience' }],
+      rp: [{ t: 'Hackathon « Data for Good » 2025 remporté (équipe de 4)', src: 'Distinction vérifiée' }, { t: 'Vulgarise la tech pour des interlocuteurs métier', src: 'Entretien' }],
+    },
+    why: ['Socle technique certifié (cloud, data) et expérience client réelle : directement opérationnel·le en mission.', 'Signaux de savoir-être dans le top 3 % de la shortlist : responsabilité associative, mentorat, gestion études + emploi.', 'Score initial 71 : ces preuves extra-académiques étaient ignorées. Ré-étalonné à 88, ce profil a été repêché.'],
+  },
+  'B-109': {
+    rank: 2, score: 79, pillars: { sf: 31, se: 24, rp: 24 },
+    headline: 'Profil académique linéaire, solide bagage théorique',
+    identity: { name: 'Thomas Delaunay', initials: 'TD', gender: 'Homme', age: '22 ans', address: 'Paris 16e (75)', school: 'CentraleSupélec', degree: 'Cursus ingénieur, option Data Science', tier: 'École Target', tierTone: 'cap' },
+    radar: [90, 48, 66, 62, 78, 72],
+    evidence: {
+      sf: [{ t: 'Excellent bagage théorique : statistiques, machine learning', src: 'CV · Formation' }, { t: 'Aucune certification pratique déclarée', src: 'Donnée manquante', warn: true }, { t: 'Pas de mise en situation client (stages de recherche)', src: 'CV · Expérience', warn: true }],
+      se: [{ t: 'Parcours très linéaire, peu de signaux d’initiative collective', src: 'Questionnaire 360°', warn: true }, { t: 'Membre d’un club étudiant, sans rôle de responsabilité', src: 'CV · Engagement' }],
+      rp: [{ t: 'Approche très théorique du cas pratique', src: 'Entretien' }, { t: 'Projet de fin d’études en équipe (modélisation prédictive)', src: 'CV · Projet' }],
+    },
+    vigil: ['Score de 79 conservé tel quel : le ré-étalonnage ne retire aucun point aux profils d’Écoles Targets.', 'Peu de preuves d’application en contexte client ; posture conseil à confirmer.'],
+  },
+};
+
+const CASE_INFO = {
+  'A-842': { first: 'Yasmine', notes: "Entretien 18/11 avec Karim (Manager) + Léa (RH). Bon feeling, un peu timide au début mais super motivé·e. Cas pratique migration cloud retail : a bien structuré son raisonnement, bonnes questions sur le client. Manque un peu de réseau dans le conseil. Très curieux·se sur le cloud, a cité sa certif AWS. Communication claire, vulgarise bien. Pas sûr qu'il/elle ait les codes du conseil. Pourrait approfondir le chiffrage du business case.", grid: { com: 4, cur: 5, cas: 4, pos: 3 } },
+  'B-109': { first: 'Thomas', notes: "Entretien 18/11 avec Karim + Léa. Très bon dossier, grande école donc rassurant. Parle bien, assez sûr de lui. Cas pratique : réponse très théorique, peu de questions sur le besoin client. Connaît bien les frameworks. Peu d'expériences concrètes en équipe. Jeune et dynamique, bon fit culturel.", grid: { com: 4, cur: 3, cas: 3, pos: 2 } },
+  'S-077': { first: 'Inès', notes: "Entretien avec la Manager Supply + RH. Cas pratique optimisation des stocks : très structuré, chiffrage précis. Bonne écoute, reformule les enjeux client. Un peu jeune mais mature. Curieuse sur les outils de planification.", grid: { com: 4, cur: 4, cas: 5, pos: 4 } },
+  'P-640': { first: 'Julien', notes: "Sympa, bon feeling. Cas pratique incomplet, pas de priorisation des actions. Connaît bien SAP. Pas sûr qu'il ait le niveau d'anglais pour les clients internationaux. Peu de questions sur le besoin client.", grid: { com: 3, cur: 3, cas: 2, pos: 2 } },
+  'V-388': { first: 'Hugo', notes: "Excellente maîtrise ISO 27001 et analyse de risques. Posture conseil solide, curieux. Pourrait gagner en synthèse à l'oral.", grid: { com: 3, cur: 5, cas: 4, pos: 4 } },
+  'M-731': { first: 'Nadia', invite: { date: 'Jeudi 4 décembre 2026, 10h00 – 11h15', panel: 'Manager Cloud & chargé·e Talent Acquisition', format: 'Visioconférence ou sur site à Nantes, au choix' } },
+  'K-205': { first: 'Camille', skills: ['Excel avancé et tableaux croisés', 'Gestion de stocks (3 ans en entrepôt)', 'Coordination d’une équipe de 5 préparateurs'], gaps: ['Modélisation de processus (BPMN)', 'Pratique d’un ERP (SAP, Oracle)'], suggest: 'R-1211' },
+};
+
+
+/* ---------- Profil 360° post-entretien (généré pour tout candidat ayant passé l'entretien) ---------- */
+const ITW_DONE = ['Entretien réalisé', 'Offre envoyée', 'Recruté·e'];
+const passedItw = c => ITW_DONE.includes(c.status) || (c.status === 'Non retenu·e' && !!c.itw);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function profileOf(c) {
+  if (PROFILES[c.id]) { const P = PROFILES[c.id]; return { radar: P.radar, pillars: P.pillars, score: P.score }; }
+  const r = rng(c.id.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7));
+  const has = k => c.adj.some(a => a.k === k);
+  const g = (CASE_INFO[c.id] && CASE_INFO[c.id].grid) || null;
+  const b = c.final;
+  const radar = [
+    b + (r() - .5) * 20,
+    b + (r() - .5) * 30 - 6,
+    b + (r() - .5) * 16 + (has('extra') ? 8 : 0) + (g ? (g.com - 3) * 4 : 0),
+    b + (r() - .5) * 16 + (has('extra') ? 6 : 0) + (has('gap') ? 4 : 0) + (g ? (g.pos - 3) * 4 : 0),
+    b + (r() - .5) * 16 + (g ? (g.cas - 3) * 5 : 0),
+    b + (r() - .5) * 16 + (has('reconv') ? 10 : 0) + (g ? (g.cur - 3) * 4 : 0),
+  ].map(v => Math.round(clamp(v, 30, 98)));
+  const sfp = (radar[0] + radar[1]) / 200, sep = (radar[2] + radar[3]) / 200, rpp = (radar[4] + radar[5]) / 200;
+  const k = b / (35 * sfp + 35 * sep + 30 * rpp);
+  let sf = Math.min(35, Math.round(35 * sfp * k)), se = Math.min(35, Math.round(35 * sep * k)), rp = b - sf - se;
+  if (rp > 30) { const ex = rp - 30; rp = 30; if (sf <= se) sf = Math.min(35, sf + ex); else se = Math.min(35, se + ex); }
+  return { radar, pillars: { sf, se, rp: Math.max(0, rp) }, score: b };
+}
+
+function InterviewRadar({ cands, compact = false }) {
+  const colors = ['#0070AD', '#64748B'];
+  const fills = ['rgba(0,112,173,.14)', 'rgba(100,116,139,.12)'];
+  const ps = cands.map(profileOf);
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
+        {cands.map((c, i) => <span key={c.id} className="inline-flex items-center gap-1"><span className="h-2 w-3 rounded-sm" style={{ background: colors[i] }} />#{c.id} · {ps[i].score}/100</span>)}
+        <span className="inline-flex items-center gap-1"><span className="h-0 w-3 border-t-2 border-dashed border-amb" />Profil cible du poste</span>
+      </div>
+      <Radar series={[{ values: TARGET_PROFILE, color: '#F59E0B', dashed: true }, ...ps.map((p, i) => ({ values: p.radar, color: colors[i], fill: fills[i] }))]} />
+      <div className={`grid gap-3 ${compact ? '' : 'mt-1'}`}>
+        {PILLARS.map(p => (
+          <div key={p.k}>
+            <div className="flex items-center justify-between text-xs mb-1"><span className="font-semibold flex items-center gap-1.5"><Icon name={p.icon} size={13} className="text-cap" />{p.short}</span>
+              <span className="tnum font-mono">{ps.map((x, i) => <span key={i} className={i ? 'text-muted ml-2' : 'font-semibold'}>{x.pillars[p.k]}/{p.max}</span>)}</span></div>
+            {ps.map((x, i) => <div key={i} className="mb-1"><Bar value={x.pillars[p.k]} max={p.max} color={colors[i]} /></div>)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CompareInterviewed({ list }) {
+  const itw = list.filter(passedItw).sort((a, b) => b.final - a.final);
+  const [a, setA] = useState(itw[0] && itw[0].id);
+  const [b, setB] = useState(itw[1] && itw[1].id);
+  const ca = itw.find(c => c.id === a) || itw[0], cb = itw.find(c => c.id === b && c.id !== ca.id) || itw.find(c => c.id !== ca.id);
+  const sel = (id, val, set, other) => (
+    <select id={id} value={val} onChange={e => set(e.target.value)} className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-mono font-semibold focus:outline-none focus:ring-2 focus:ring-vib/40">
+      {itw.filter(c => c.id !== other).map(c => <option key={c.id} value={c.id}>#{c.id} · {c.final}/100 · {c.status}</option>)}
+    </select>
+  );
+  return (
+    <Card className="p-5">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
+        <div>
+          <h3 className="font-display font-semibold text-lg">Comparaison post-entretien</h3>
+          <p className="text-xs text-muted">{itw.length} candidats ont passé l’entretien sur ce poste. Le Profil 360° combine les preuves du CV et la grille d’entretien.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">{sel('cmp-a', ca.id, setA, cb.id)}<span className="text-muted text-sm">vs</span>{sel('cmp-b', cb.id, setB, ca.id)}</div>
+      </div>
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
+        <InterviewRadar cands={[ca, cb]} />
+        <div className="flex flex-col gap-3">
+          {[ca, cb].map((c, i) => (
+            <div key={c.id} className="rounded-lg border border-line p-4">
+              <div className="flex items-center gap-2 flex-wrap"><span className="h-2.5 w-2.5 rounded-full" style={{ background: i ? '#64748B' : '#0070AD' }} /><span className="font-mono font-semibold">#{c.id}</span><StatusPill s={c.status} /><SourceTag k={c.source} /></div>
+              <div className="mt-2 text-sm">Score <b className="tnum">{c.init} → {c.final}</b>{c.final > c.init ? <span className="text-emer font-semibold"> (repêché·e ou renforcé·e)</span> : <span className="text-muted"> (score conservé)</span>}</div>
+              {c.adj.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{c.adj.map((x, j) => <span key={j} className="rounded px-1.5 py-0.5 text-[11px] font-semibold bg-emer/10 text-[#047857]">{ADJ[x.k].l} +{x.pts}</span>)}</div>}
+            </div>
+          ))}
+          <div className="rounded-lg bg-canvas p-3 text-xs text-muted leading-relaxed flex gap-2"><Icon name="UserCheck" size={15} className="text-cap" />La comparaison éclaire la décision, elle ne la prend pas. Le choix final revient au recruteur et au manager.</div>
+        </div>
+      </div>
+
+      <div className="mt-6 pt-5 border-t border-line">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3">
+          <div>
+            <h4 className="font-display font-semibold text-base">Tous les profils ayant passé l’entretien ({itw.length})</h4>
+            <p className="text-xs text-muted">Une araignée par candidat. Cliquez sur une carte pour la comparer au profil en bleu ci-dessus.</p>
+          </div>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3">
+          {itw.map(c => {
+            const pr = profileOf(c); const isA = c.id === ca.id, isB = c.id === cb.id;
+            return (
+              <button key={c.id} onClick={() => { if (!isA) setB(c.id); }} aria-pressed={isA || isB}
+                className={`text-left rounded-lg border p-3 transition ${isA ? 'border-cap ring-2 ring-cap/20' : isB ? 'border-slate-400 ring-2 ring-slate-300/50' : 'border-line hover:border-cap/40'}`}>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="font-mono text-sm font-semibold">#{c.id}</span>
+                  <span className="font-display font-bold tnum ml-auto">{pr.score}<span className="text-muted text-xs font-medium">/100</span></span>
+                </div>
+                <div className="mt-1 flex flex-wrap gap-1"><StatusPill s={c.status} />{isA && <Pill tone="cap">Profil A</Pill>}{isB && <Pill>Profil B</Pill>}</div>
+                <Radar series={[{ values: TARGET_PROFILE, color: '#F59E0B', dashed: true }, { values: pr.radar, color: isB ? '#64748B' : '#0070AD', fill: isB ? 'rgba(100,116,139,.12)' : 'rgba(0,112,173,.12)' }]} />
+                <div className="grid grid-cols-3 gap-1 text-center text-[10.5px]">
+                  {PILLARS.map(pl => <div key={pl.k} className="rounded bg-canvas py-1"><div className="text-muted truncate px-1">{pl.short}</div><div className="font-semibold tnum">{pr.pillars[pl.k]}/{pl.max}</div></div>)}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/* =====================================================================
+   GRAPHIQUES
+   ===================================================================== */
+function Radar({ series, labels = RADAR_LABELS }) {
+  const W = 360, H = 290, cx = 180, cy = 148, r = 100, n = labels.length;
+  const pt = (i, v) => { const a = (-90 + (360 / n) * i) * Math.PI / 180; return [cx + Math.cos(a) * r * v / 100, cy + Math.sin(a) * r * v / 100]; };
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto max-w-[360px] mx-auto" role="img" aria-label="Graphique radar Profil 360°">
+      {[25, 50, 75, 100].map(l => <polygon key={l} points={labels.map((_, i) => pt(i, l).join(',')).join(' ')} fill={l === 100 ? '#F8FAFC' : 'none'} stroke="#E3E8EF" />)}
+      {labels.map((_, i) => { const [x, y] = pt(i, 100); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="#E3E8EF" />; })}
+      {series.map((s, si) => (
+        <g key={si} className="pop" style={{ animationDelay: si * 80 + 'ms' }}>
+          <polygon points={s.values.map((v, i) => pt(i, v).join(',')).join(' ')} fill={s.fill || 'none'} stroke={s.color} strokeWidth={s.dashed ? 1.5 : 2.2} strokeDasharray={s.dashed ? '4 4' : undefined} />
+          {!s.dashed && s.values.map((v, i) => { const [x, y] = pt(i, v); return <circle key={i} cx={x} cy={y} r="3.2" fill="#fff" stroke={s.color} strokeWidth="2" />; })}
+        </g>
+      ))}
+      {labels.map((lab, i) => { const [x, y] = pt(i, 118); const anchor = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
+        return <text key={i} x={x} y={y + 4} textAnchor={anchor} fontSize="11" fontWeight="600" fill="#5B6B7F" fontFamily="Ubuntu, sans-serif">{lab}</text>; })}
+    </svg>
+  );
+}
+
+function ScoreRing({ score, color = '#0070AD', size = 72 }) {
+  const r = 30, c = 2 * Math.PI * r;
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg viewBox="0 0 72 72" width={size} height={size}>
+        <circle cx="36" cy="36" r={r} fill="none" stroke="#EEF2F6" strokeWidth="7" />
+        <circle cx="36" cy="36" r={r} fill="none" stroke={color} strokeWidth="7" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - score / 100)} transform="rotate(-90 36 36)" />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+        <span className="font-display text-xl font-bold tnum">{score}</span><span className="text-[10px] text-muted tnum">/100</span>
+      </div>
+    </div>
+  );
+}
+
+function Spark({ pts, color = '#12ABDB', w = 'w-24' }) {
+  const max = Math.max(...pts), min = Math.min(...pts);
+  const p = pts.map((v, i) => [i * (100 / (pts.length - 1)), 26 - ((v - min) / (max - min || 1)) * 22]);
+  const d = p.map((q, i) => (i ? 'L' : 'M') + q[0] + ' ' + q[1]).join(' ');
+  return (
+    <svg viewBox="0 0 100 30" className={`${w} h-8`} preserveAspectRatio="none">
+      <path d={d + ' L100 30 L0 30 Z'} fill={color} opacity=".12" />
+      <path d={d} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <circle cx={p[p.length - 1][0]} cy={p[p.length - 1][1]} r="2.5" fill={color} />
+    </svg>
+  );
+}
+
+function Toast({ toast, onAction }) {
+  if (!toast) return null;
+  return (
+    <div className="fixed z-[70] fade-in" style={{ right: 'max(16px, env(safe-area-inset-right, 0px))', bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}>
+      <div className="flex items-start gap-3 bg-ink text-white rounded-xl shadow-2xl px-4 py-3 max-w-sm">
+        <Icon name={toast.icon || 'CircleCheck'} size={18} className={toast.tone === 'amb' ? 'text-amb mt-0.5' : 'text-emer mt-0.5'} />
+        <div className="text-sm leading-snug">{toast.msg}
+          {toast.action && <button onClick={() => onAction(toast.action)} className="block mt-1.5 text-vib font-semibold hover:underline">{toast.action.label} →</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const StatusPill = ({ s }) => <Pill tone={STATUS[s] || 'slate'} icon={STATUS_ICON[s]}>{s}</Pill>;
+const SourceTag = ({ k }) => <span className="inline-flex items-center gap-1 text-xs text-muted whitespace-nowrap"><span className="h-2 w-2 rounded-full" style={{ background: SRC[k].c }} />{SRC[k].l}</span>;
+
+/* =====================================================================
+   ÉCRAN 1 — CANDIDATE INTAKE
+   ===================================================================== */
+const SAMPLE_FILES = ['CV_Leo_Martin.pdf', 'CV-Sarah-Benali-2026.pdf', 'Amine_Diallo_CV.docx', 'CV_Chloe_Robert_alternance.pdf', 'Kevin-Nguyen-CV.pdf', 'CV_Fatou_Sow.pdf', 'Lucas_Bernard_resume.pdf', 'CV_Emma_Petit.pdf', 'CV-Rayan-Haddad.pdf', 'Manon_Leroy_CV_2026.pdf', 'CV_Ibrahim_Kone.pdf', 'Julie_Moreau_CV.docx'];
+const INTAKE_STEPS = ['Réception', 'Parsing NLP', 'Pseudonymisation', 'Prêt pour le matching'];
+
+function Intake({ reqs, cands, queue, addFiles, target, setTarget, openMatching }) {
+  const [source, setSource] = useState('spontanee');
+  const [drag, setDrag] = useState(false);
+  const inputRef = useRef();
+  const req = reqs.find(r => r.id === target);
+  const onFiles = files => { const list = Array.from(files || []).map(f => f.name); if (list.length) addFiles(list, target, source); };
+  const mine = queue.filter(q => q.reqId === target);
+  const bySource = SOURCES.map(s => ({ ...s, n: (cands[target] || []).filter(c => c.source === s.k).length }));
+  const maxS = Math.max(1, ...bySource.map(s => s.n));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="p-5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-4">
+          <div>
+            <div className="eyebrow text-cap mb-1">Postes ouverts · Talent Acquisition France</div>
+            <h2 className="font-display text-xl font-semibold">6 postes, 6 situations différentes</h2>
+            <p className="text-sm text-muted mt-1">Sélectionnez le poste qui recevra les CV, ou ouvrez directement son matching.</p>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs">{Object.entries(GRADES).map(([k, l]) => <Pill key={k} icon="Layers">{l}</Pill>)}</div>
+        </div>
+        <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {reqs.map(r => {
+            const si = stageIdx(r.stage); const sel = r.id === target;
+            const list = cands[r.id] || []; const nNew = list.filter(c => c.isNew).length;
+            return (
+              <div key={r.id} className={`rounded-lg border p-4 flex flex-col gap-3 transition ${sel ? 'border-cap ring-2 ring-cap/15 bg-cap/[0.03]' : 'border-line hover:border-cap/40'}`}>
+                <button onClick={() => setTarget(r.id)} className="text-left flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono text-xs text-muted">{r.id}</span>
+                    <Pill tone={r.grade === 'alt' ? 'vib' : 'cap'}>{r.grade === 'alt' ? 'Alternance' : r.grade}</Pill>
+                    {sel && <Pill tone="emer" icon="Check">Cible du dépôt</Pill>}
+                  </div>
+                  <div className="font-semibold text-sm leading-snug">{r.title}</div>
+                  <div className="text-xs text-muted flex items-center gap-1"><Icon name="MapPin" size={12} />{r.loc} · {fmt(r.cv + nNew)} CV reçus</div>
+                </button>
+                <div className="flex gap-1" aria-label={`Étape : ${STAGES[si].l}`}>
+                  {STAGES.map((s, i) => <span key={s.k} title={s.l} className={`h-1.5 flex-1 rounded-full ${i < si ? 'bg-cap/50' : i === si ? 'bg-cap' : 'bg-slate-200'}`} />)}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs leading-snug min-w-0"><span className="font-semibold">{STAGES[si].l}</span><span className="text-muted"> · {r.case}</span></div>
+                  <button onClick={() => openMatching(r.id)} className="shrink-0 text-xs font-semibold text-cap hover:underline inline-flex items-center gap-1">Matching<Icon name="ArrowRight" size={12} /></button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <div className="grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] gap-5">
+        <Card className="p-5 flex flex-col gap-4">
+          <div>
+            <h3 className="font-display font-semibold text-base">Déposer des CV</h3>
+            <p className="text-xs text-muted mt-0.5">Cible : <b className="text-ink">{req.title}</b> ({req.id})</p>
+          </div>
+          <div>
+            <div className="text-xs font-semibold mb-1.5 flex items-center gap-1.5">Canal de sourcing <Tip text="Le canal alimente le rapport Source Effectiveness. Il n’entre jamais dans le calcul du score." /></div>
+            <div className="flex flex-wrap gap-2">
+              {SOURCES.map(s => (
+                <button key={s.k} onClick={() => setSource(s.k)} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${source === s.k ? 'bg-ink text-white border-ink' : 'bg-white border-line text-muted hover:border-cap/40'}`}>
+                  <span className="h-2 w-2 rounded-full" style={{ background: s.c }} />{s.l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={e => { e.preventDefault(); setDrag(false); onFiles(e.dataTransfer.files); }}
+            className={`rounded-xl border-2 border-dashed p-6 text-center transition ${drag ? 'border-cap bg-cap/5' : 'border-line bg-canvas/60'}`}>
+            <Icon name="FileUp" size={30} className="text-cap mx-auto" />
+            <div className="font-semibold text-sm mt-2">Glissez-déposez des CV ici</div>
+            <div className="text-xs text-muted mt-1">PDF, DOCX · 10 Mo max par fichier · traitement local pseudonymisé</div>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              <button onClick={() => inputRef.current && inputRef.current.click()} className="inline-flex items-center gap-2 rounded-lg bg-cap text-white px-4 py-2 text-sm font-semibold hover:bg-[#005f93]"><Icon name="FolderOpen" size={16} />Parcourir</button>
+              <button onClick={() => addFiles(SAMPLE_FILES.slice(0, 6 + Math.floor(Math.random() * 6)), target, source)} className="inline-flex items-center gap-2 rounded-lg border border-cap text-cap px-4 py-2 text-sm font-semibold hover:bg-cap/5"><Icon name="Files" size={16} />Charger un lot d’exemple</button>
+            </div>
+            <input ref={inputRef} id="cv-input" type="file" multiple accept=".pdf,.doc,.docx" className="hidden" onChange={e => { onFiles(e.target.files); e.target.value = ''; }} />
+          </div>
+          <div className="rounded-lg border border-line p-3 text-xs text-muted leading-relaxed flex gap-2">
+            <Icon name="ShieldCheck" size={16} className="text-emer" />
+            Les fichiers ne sont lus que pour en extraire des preuves de compétences. Nom, photo, âge, adresse et établissement sont pseudonymisés avant l’analyse. Conservation : 24 mois en vivier avec consentement explicite (RGPD art. 6 et 7).
+          </div>
+        </Card>
+
+        <Card className="p-5 flex flex-col gap-4 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-display font-semibold text-base">File de traitement</h3>
+            {mine.length > 0 && mine.every(q => q.stage >= 3) && (
+              <button onClick={() => openMatching(target)} className="inline-flex items-center gap-1.5 rounded-lg bg-emer text-white px-3 py-1.5 text-xs font-semibold"><Icon name="Sparkles" size={14} />Lancer le matching IA</button>
+            )}
+          </div>
+          {mine.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
+              <Icon name="Inbox" size={24} className="mx-auto mb-2 text-slate-400" />
+              Aucun dépôt pour ce poste dans cette session. Chargez un lot d’exemple pour voir le pipeline d’ingestion.
+            </div>
+          ) : (
+            <ul className="flex flex-col gap-2 max-h-[360px] overflow-y-auto pr-1">
+              {mine.slice().reverse().map(q => (
+                <li key={q.qid} className="rounded-lg border border-line px-3 py-2.5">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Icon name={q.stage >= 3 ? 'FileCheck' : 'FileText'} size={16} className={q.stage >= 3 ? 'text-emer' : 'text-muted'} />
+                    {q.stage >= 2 ? <span className="font-mono text-sm font-semibold">#{q.cid}</span> : <span className="text-sm truncate">{q.file}</span>}
+                    {q.stage >= 2 && <span className="text-[11px] text-muted redact rounded px-1.5 font-mono">nom de fichier masqué</span>}
+                    <span className="ml-auto"><SourceTag k={q.source} /></span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-1.5">
+                    {INTAKE_STEPS.map((s, i) => <span key={s} className={`h-1 flex-1 rounded-full transition-colors ${i <= q.stage ? (q.stage >= 3 ? 'bg-emer' : 'bg-cap') : 'bg-slate-200'}`} />)}
+                  </div>
+                  <div className="mt-1 text-[11px] text-muted flex items-center gap-1">
+                    {q.stage < 3 && <Icon name="LoaderCircle" size={11} className="spin" />}{INTAKE_STEPS[q.stage]}{q.stage >= 3 && q.score != null && <> · score initial <b className="text-ink tnum">{q.score}</b></>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="pt-3 border-t border-line">
+            <div className="eyebrow text-muted mb-2">Candidats du poste par canal</div>
+            <div className="flex flex-col gap-1.5">
+              {bySource.map(s => (
+                <div key={s.k} className="flex items-center gap-2 text-xs">
+                  <span className="w-40 truncate">{s.l}</span>
+                  <div className="flex-1"><Bar value={s.n} max={maxS} color={s.c} /></div>
+                  <span className="w-6 text-right tnum font-semibold">{s.n}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   ÉCRAN 2 — AI MATCHING & FAIRNESS
+   ===================================================================== */
+function BumpChart({ list, cutoff, hover, setHover, onPick }) {
+  const before = [...list].sort((a, b) => b.init - a.init); const after = [...list].sort((a, b) => b.final - a.final);
+  const row = 28, top = 34, H = top + list.length * row + 8, W = 560, xL = 150, xR = 410;
+  const yB = id => top + before.findIndex(c => c.id === id) * row + row / 2;
+  const yA = id => top + after.findIndex(c => c.id === id) * row + row / 2;
+  const cutB = before.filter(c => c.init >= cutoff).length, cutA = after.filter(c => c.final >= cutoff).length;
+  const kind = c => c.init < cutoff && c.final >= cutoff ? 'up' : c.init >= cutoff && c.final < cutoff ? 'down' : c.final >= cutoff ? 'in' : 'out';
+  const col = { up: '#10B981', down: '#F59E0B', in: '#0070AD', out: '#CBD5E1' };
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto min-w-[480px]" role="img" aria-label="Classement avant et après ré-étalonnage">
+      <text x={xL} y="16" textAnchor="middle" fontSize="11" fontWeight="700" fill="#5B6B7F">PERTINENCE INITIALE</text>
+      <text x={xR} y="16" textAnchor="middle" fontSize="11" fontWeight="700" fill="#5B6B7F">SCORE RÉ-ÉTALONNÉ</text>
+      <line x1={xL - 120} x2={xL + 30} y1={top + cutB * row} y2={top + cutB * row} stroke="#272936" strokeDasharray="4 3" />
+      <line x1={xR - 30} x2={xR + 140} y1={top + cutA * row} y2={top + cutA * row} stroke="#272936" strokeDasharray="4 3" />
+      <text x={xR + 140} y={top + cutA * row - 4} textAnchor="end" fontSize="9.5" fill="#272936" fontWeight="600">seuil shortlist {cutoff}</text>
+      {list.map(c => {
+        const k = kind(c); const h = hover === c.id; const dim = hover && !h;
+        const y1 = yB(c.id), y2 = yA(c.id);
+        return (
+          <g key={c.id} onMouseEnter={() => setHover(c.id)} onClick={() => onPick(c.id)} style={{ cursor: 'pointer', opacity: dim ? .3 : 1, transition: 'opacity .2s' }}>
+            <path d={`M${xL} ${y1} C ${(xL + xR) / 2} ${y1}, ${(xL + xR) / 2} ${y2}, ${xR} ${y2}`} fill="none" stroke={col[k]} strokeWidth={h ? 4 : k === 'up' || k === 'down' ? 3 : 1.8} />
+            <circle cx={xL} cy={y1} r="5" fill="#fff" stroke={col[k]} strokeWidth="2.5" />
+            <circle cx={xR} cy={y2} r="5" fill={col[k]} />
+            <text x={xL - 12} y={y1 + 4} textAnchor="end" fontSize="11" fontFamily="JetBrains Mono, monospace" fill="#272936" fontWeight={h ? 700 : 500}>#{c.id} <tspan fill="#5B6B7F">{c.init}</tspan></text>
+            <text x={xR + 12} y={y2 + 4} fontSize="11" fontFamily="JetBrains Mono, monospace" fill="#272936" fontWeight={h || k === 'up' ? 700 : 500}><tspan fontWeight="700">{c.final}</tspan> #{c.id}{c.isNew ? ' •' : ''}</text>
+            <rect x={xL - 140} y={y1 - row / 2} width={W - xL + 140} height={row} fill="transparent" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function Redacted({ label }) {
+  return <span className="inline-flex items-center gap-1 rounded-md redact px-2 py-0.5 text-[10.5px] font-semibold tracking-wide font-mono"><Icon name="Lock" size={11} />{label}</span>;
+}
+function IdField({ label, value, anon, mask, children }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[11px] text-muted mb-1">{label}</div>
+      {anon ? <Redacted label={mask} /> : <div className="text-sm font-semibold fade-in truncate">{children || value}</div>}
+    </div>
+  );
+}
+
+function ProfileCard({ id, anon, status, decided, onRetain, onExperience }) {
+  const c = PROFILES[id]; const top = c.rank === 1; const accent = top ? '#0070AD' : '#64748B';
+  return (
+    <Card className={`flex flex-col overflow-hidden ${top ? 'ring-2 ring-cap/20 border-cap/40' : ''}`}>
+      <div className={`px-5 pt-5 pb-4 ${top ? 'bg-gradient-to-br from-cap/[0.06] to-transparent' : ''}`}>
+        <div className="flex items-start gap-4">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <Pill tone={top ? 'cap' : 'slate'} icon={top ? 'Trophy' : 'Medal'}>Classé N°{c.rank}</Pill>
+              <span className="font-mono text-sm font-semibold">#{id}</span>
+              {top ? <Pill tone="emer" icon="TrendingUp">Repêché·e : 71 → 88</Pill> : <Tip text="Profil issu d’une École Target : le ré-étalonnage ne lui a retiré aucun point." width="w-56"><Pill tone="cap" icon="ShieldCheck">Score conservé : 79</Pill></Tip>}
+              <StatusPill s={status} />
+            </div>
+            <h3 className="font-display text-lg font-semibold leading-snug">{c.headline}</h3>
+          </div>
+          <ScoreRing score={c.score} color={accent} />
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 rounded-lg border border-dashed border-line bg-white/70 p-3">
+          <IdField label="Identité" anon={anon} mask="[IDENTITÉ ANONYMISÉE]"><span className="inline-flex items-center gap-2"><span className="h-6 w-6 rounded-full bg-cap text-white text-[10px] font-bold grid place-items-center">{c.identity.initials}</span>{c.identity.name}</span></IdField>
+          <IdField label="Genre · Âge" anon={anon} mask="[MASQUÉ]" value={`${c.identity.gender} · ${c.identity.age}`} />
+          <IdField label="Adresse" anon={anon} mask="[CODE POSTAL MASQUÉ]" value={c.identity.address} />
+          <IdField label="Formation" anon={anon} mask="[ÉCOLE MASQUÉE]" value={c.identity.school} />
+          {!anon && <div className="col-span-2 flex flex-wrap items-center gap-2 fade-in"><span className="text-xs text-muted">{c.identity.degree}</span><Pill tone={c.identity.tierTone} icon="GraduationCap">{c.identity.tier}</Pill></div>}
+        </div>
+      </div>
+      <div className="px-5">
+        <div className="flex items-center justify-between">
+          <div className="eyebrow text-muted">Profil 360°</div>
+          <div className="flex items-center gap-3 text-[11px] text-muted">
+            <span className="inline-flex items-center gap-1"><span className="h-2 w-3 rounded-sm" style={{ background: accent }} />#{id}</span>
+            <span className="inline-flex items-center gap-1"><span className="h-0 w-3 border-t-2 border-dashed border-amb" />Profil cible</span>
+          </div>
+        </div>
+        <Radar series={[{ values: TARGET_PROFILE, color: '#F59E0B', dashed: true }, { values: c.radar, color: accent, fill: top ? 'rgba(0,112,173,.14)' : 'rgba(100,116,139,.12)' }]} />
+      </div>
+      <div className="px-5 pb-5 flex flex-col gap-4 flex-1">
+        {PILLARS.map(p => (
+          <div key={p.k}>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold min-w-0"><Icon name={p.icon} size={16} className="text-cap" /><span className="truncate">{p.label}</span></div>
+              <span className="font-display font-bold tnum text-sm">{c.pillars[p.k]}<span className="text-muted font-medium">/{p.max}</span></span>
+            </div>
+            <Bar value={c.pillars[p.k]} max={p.max} color={p.color} />
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {c.evidence[p.k].map((e, i) => (
+                <li key={i} className="flex items-start gap-2 text-[13px] leading-snug">
+                  <Icon name={e.warn ? 'CircleMinus' : 'CircleCheck'} size={15} className={`mt-0.5 ${e.warn ? 'text-amb' : 'text-emer'}`} />
+                  <span className="flex-1 min-w-0">{e.t} <span className="ml-1 text-[10.5px] font-medium text-muted bg-slate-100 rounded px-1.5 py-0.5 whitespace-nowrap">{e.src}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {c.why ? (
+          <div className="rounded-lg bg-cap/[0.06] border border-cap/20 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-cap mb-2"><Icon name="Sparkles" size={16} />Pourquoi MAZELIA recommande ce profil</div>
+            <ul className="flex flex-col gap-1.5 text-[13px] leading-relaxed list-disc pl-4">{c.why.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          </div>
+        ) : (
+          <div className="rounded-lg bg-amb/[0.08] border border-amb/30 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#a16207] mb-2"><Icon name="TriangleAlert" size={16} />Points de vigilance</div>
+            <ul className="flex flex-col gap-1.5 text-[13px] leading-relaxed list-disc pl-4">{c.vigil.map((w, i) => <li key={i}>{w}</li>)}</ul>
+          </div>
+        )}
+        {decided ? (
+          <button onClick={() => onExperience(id)} className="mt-auto inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold bg-white border border-line hover:border-cap/40">
+            <Icon name="Mail" size={16} />Voir le message reçu par le candidat
+          </button>
+        ) : (
+          <button onClick={() => onRetain(id)} className={`mt-auto inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${top ? 'bg-cap text-white hover:bg-[#005f93]' : 'bg-white border border-cap text-cap hover:bg-cap/5'}`}>
+            <Icon name="BadgeCheck" size={16} />Retenir ce profil (Recruté·e)
+          </button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function RevealModal({ open, onClose, onConfirm }) {
+  const [a, setA] = useState(false); const [b, setB] = useState(false);
+  useEffect(() => { if (open) { setA(false); setB(false); } }, [open]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[60] bg-ink/50 backdrop-blur-sm grid place-items-center gutter fade-in" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reveal-title">
+        <div className="h-10 w-10 rounded-full bg-amb/15 text-[#a16207] grid place-items-center mb-3"><Icon name="Eye" size={20} /></div>
+        <h2 id="reveal-title" className="font-display text-lg font-semibold">Lever l’anonymisation ?</h2>
+        <p className="text-sm text-muted mt-1 leading-relaxed">Identité, établissement et données personnelles ne sont dévoilés qu’après une présélection validée par un humain. Cette action est tracée dans le journal d’audit.</p>
+        <div className="mt-4 flex flex-col gap-2.5">
+          <label className="flex items-start gap-2.5 text-sm cursor-pointer"><input id="ack-a" type="checkbox" checked={a} onChange={e => setA(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0070AD]" />Je confirme que la présélection a été réalisée uniquement sur la base des compétences.</label>
+          <label className="flex items-start gap-2.5 text-sm cursor-pointer"><input id="ack-b" type="checkbox" checked={b} onChange={e => setB(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0070AD]" />Le classement ne sera pas modifié après dévoilement sans justification écrite.</label>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button onClick={onClose} className="px-4 py-2 rounded-lg text-sm font-semibold text-muted hover:bg-slate-100">Annuler</button>
+          <button disabled={!a || !b} onClick={onConfirm} className="px-4 py-2 rounded-lg text-sm font-semibold bg-cap text-white disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"><Icon name="UserCheck" size={16} />Valider et dévoiler</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AnonSwitch({ anon, onToggle }) {
+  return (
+    <button onClick={onToggle} role="switch" aria-checked={anon} className="flex items-center gap-3 rounded-xl bg-white border border-line pl-3 pr-2 py-2 hover:border-cap/40 transition text-left">
+      <div className="leading-tight">
+        <div className="text-[11px] text-muted">Mode de lecture</div>
+        <div className="text-sm font-semibold flex items-center gap-1.5">
+          {anon ? <><Icon name="EyeOff" size={15} className="text-emer" />Anonymisé <span className="text-muted font-normal text-xs">(par défaut)</span></> : <><Icon name="Eye" size={15} className="text-amb" />Dévoilé <span className="text-muted font-normal text-xs">(post-présélection)</span></>}
+        </div>
+      </div>
+      <span className={`relative h-6 w-11 rounded-full transition ${anon ? 'bg-emer' : 'bg-amb'}`}><span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${anon ? 'left-0.5' : 'left-[22px]'}`} /></span>
+    </button>
+  );
+}
+
+function Matching({ reqs, setReqs, cands, setCands, reqId, setReqId, anon, setAnon, toast, go, openExperience }) {
+  const req = reqs.find(r => r.id === reqId);
+  const list = cands[reqId] || [];
+  const [tab, setTab] = useState('rank');
+  const [hover, setHover] = useState(null);
+  const [picked, setPicked] = useState(null);
+  const [modal, setModal] = useState(false);
+  const [sel, setSel] = useState({});
+  useEffect(() => { setTab(reqId === 'R-1184' ? 'compare' : 'rank'); setHover(null); setPicked(null); }, [reqId]);
+  const itwList = list.filter(passedItw);
+  useEffect(() => { if (tab === 'compare' && reqId !== 'R-1184' && itwList.length < 2) setTab('rank'); }, [tab, reqId, itwList.length]);
+  useEffect(() => { const s = {}; list.forEach(c => { s[c.id] = c.final >= req.cutoff; }); setSel(s); }, [reqId, list.length]);
+
+  const sorted = [...list].sort((a, b) => b.final - a.final);
+  const beforeShort = list.filter(c => c.init >= req.cutoff), afterShort = list.filter(c => c.final >= req.cutoff);
+  const up = list.filter(c => c.init < req.cutoff && c.final >= req.cutoff), down = list.filter(c => c.init >= req.cutoff && c.final < req.cutoff);
+  const fair = fairnessFor(reqId);
+  const avgB = (fair[0] + fair[2] + fair[4] + fair[6]) / 4, avgA = (fair[1] + fair[3] + fair[5] + fair[7]) / 4;
+  const focusId = hover || picked || (up[0] && up[0].id) || (sorted[0] && sorted[0].id);
+  const focus = list.find(c => c.id === focusId);
+  const rankB = id => [...list].sort((a, b) => b.init - a.init).findIndex(c => c.id === id) + 1;
+  const rankA = id => sorted.findIndex(c => c.id === id) + 1;
+
+  const setStatus = (ids, s, extra = {}) => setCands(p => ({ ...p, [reqId]: p[reqId].map(c => ids.includes(c.id) ? { ...c, status: s, isNew: false, ...extra } : c) }));
+  const setStage = st => setReqs(p => p.map(r => r.id === reqId ? { ...r, stage: st, case: st === 'interviews' ? 'Shortlist validée, entretiens à planifier' : r.case } : r));
+
+  const validateShortlist = () => {
+    const ids = list.filter(c => sel[c.id]).map(c => c.id);
+    setCands(p => ({ ...p, [reqId]: p[reqId].map(c => ({ ...c, isNew: false, status: ids.includes(c.id) ? 'Shortlist' : (c.status === 'Analysé' || c.status === 'Nouveau' ? 'Analysé' : c.status) })) }));
+    setStage('interviews');
+    toast({ msg: `Shortlist de ${ids.length} profils validée par un humain. Poste passé à l’étape Entretiens.`, icon: 'UserCheck' });
+  };
+  const retain = id => {
+    const other = id === 'A-842' ? 'B-109' : 'A-842';
+    setCands(p => ({ ...p, [reqId]: p[reqId].map(c => c.id === id ? { ...c, status: 'Recruté·e', exp: true } : c.id === other ? { ...c, status: 'Non retenu·e', exp: true, itw: true } : c) }));
+    setReqs(p => p.map(r => r.id === reqId ? { ...r, stage: 'hired', case: 'Poste pourvu, boucle candidats à fermer' } : r));
+    toast({ msg: `#${id} retenu·e : statut Recruté·e. #${other} recevra un feedback structuré.`, icon: 'BadgeCheck', action: { label: 'Voir le message candidat', id } });
+  };
+  const decided = list.some(c => (c.id === 'A-842' || c.id === 'B-109') && (c.status === 'Recruté·e' || c.status === 'Non retenu·e'));
+
+  const actionFor = c => {
+    if (req.stage === 'screening' || c.status === 'Nouveau') return (
+      <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer"><input id={'sel-' + c.id} type="checkbox" checked={!!sel[c.id]} onChange={e => setSel(p => ({ ...p, [c.id]: e.target.checked }))} className="h-4 w-4 accent-[#0070AD]" />Shortlist</label>);
+    if (c.status === 'Shortlist') return <button onClick={() => { setStatus([c.id], 'Entretien planifié', { exp: true }); toast({ msg: `Entretien planifié pour #${c.id}. Invitation prête dans Candidate Experience.`, icon: 'CalendarClock', action: { label: 'Voir l’invitation', id: c.id } }); }} className="text-xs font-semibold text-cap hover:underline whitespace-nowrap">Planifier l’entretien</button>;
+    if (c.status === 'Entretien réalisé' && reqId !== 'R-1184') return <button onClick={() => { setStatus([c.id], 'Recruté·e', { exp: true }); toast({ msg: `#${c.id} passé·e en Recruté·e.`, icon: 'BadgeCheck', action: { label: 'Voir le message', id: c.id } }); }} className="text-xs font-semibold text-emer hover:underline whitespace-nowrap">Marquer recruté·e</button>;
+    if (c.exp) return <button onClick={() => openExperience(c.id)} className="text-xs font-semibold text-muted hover:text-cap whitespace-nowrap inline-flex items-center gap-1"><Icon name="Mail" size={12} />Message</button>;
+    return null;
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="p-5">
+        <div className="flex flex-col lg:flex-row lg:items-start gap-4 justify-between">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="req-select" className="eyebrow text-cap mb-1 block">Poste analysé</label>
+            <div className="relative max-w-xl">
+              <select id="req-select" value={reqId} onChange={e => setReqId(e.target.value)} className="w-full appearance-none rounded-lg border border-line bg-white pl-3 pr-9 py-2.5 font-display text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-vib/40">
+                {reqs.map(r => <option key={r.id} value={r.id}>{r.title} — {r.id}</option>)}
+              </select>
+              <Icon name="ChevronDown" size={18} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted" />
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Pill tone={req.grade === 'alt' ? 'vib' : 'cap'} icon="Layers">{GRADES[req.grade]}</Pill>
+              <Pill icon="MapPin">{req.loc}</Pill>
+              <Pill tone="ink" icon="Flag">Étape : {STAGES[stageIdx(req.stage)].l}</Pill>
+            </div>
+            <p className="text-sm text-muted mt-2">{req.case}</p>
+          </div>
+          <AnonSwitch anon={anon} onToggle={() => { if (anon) setModal(true); else { setAnon(true); toast({ msg: 'Anonymisation réactivée.', icon: 'EyeOff' }); } }} />
+        </div>
+        {list.length > 0 && (
+          <div className="mt-5 grid grid-cols-2 md:grid-cols-5 gap-3">
+            {[
+              [fmt(req.cv + list.filter(c => c.isNew).length), 'CV lus intégralement', 'ScanSearch', 'text-cap'],
+              [`${beforeShort.length} → ${afterShort.length}`, 'shortlist avant / après', 'ListFilter', 'text-cap'],
+              [up.length, 'profils repêchés', 'TrendingUp', 'text-emer'],
+              [list.filter(c => c.final < c.init).length, 'score en baisse (garde-fou)', 'ShieldCheck', 'text-emer'],
+              [`${dec(avgB)} → ${dec(avgA)}`, 'Disparate Impact moyen', 'Scale', 'text-emer'],
+            ].map(([v, l, ic, c]) => (
+              <div key={l} className="flex items-center gap-3 rounded-lg bg-canvas px-3 py-2.5">
+                <Icon name={ic} size={18} className={c} />
+                <div className="leading-tight min-w-0"><div className="font-display font-bold tnum">{v}</div><div className="text-[11px] text-muted">{l}</div></div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {list.length === 0 ? (
+        <Card className="p-10 text-center">
+          <Icon name="Inbox" size={32} className="mx-auto text-slate-400" />
+          <h3 className="font-display font-semibold text-lg mt-3">Aucun CV reçu pour ce poste</h3>
+          <p className="text-sm text-muted mt-1 max-w-md mx-auto">L’annonce est publiée. Déposez des CV dans Candidate Intake pour lancer le scoring en deux temps.</p>
+          <button onClick={() => go('intake')} className="mt-4 inline-flex items-center gap-2 rounded-lg bg-cap text-white px-4 py-2 text-sm font-semibold"><Icon name="FileUp" size={16} />Aller au dépôt de CV</button>
+        </Card>
+      ) : (<>
+        <div className="flex items-center gap-2 scroll-x">
+          <Seg value={tab} onChange={setTab} options={[...(reqId === 'R-1184' ? [['compare', 'Comparaison finale']] : itwList.length >= 2 ? [['compare', `Comparaison post-entretien (${itwList.length})`]] : []), ['rank', 'Classement & repêchage'], ['method', 'Méthode de scoring']]} />
+        </div>
+
+        {tab === 'compare' && reqId !== 'R-1184' && itwList.length >= 2 && <CompareInterviewed key={reqId + itwList.length} list={list} />}
+
+        {tab === 'compare' && reqId === 'R-1184' && (<>
+          {!anon && (
+            <div className="fade-in rounded-xl border border-emer/30 bg-emer/[0.07] p-4 flex gap-3">
+              <Icon name="Lightbulb" size={20} className="text-emer mt-0.5" />
+              <div className="text-sm leading-relaxed"><b>Révélation post-présélection :</b> le N°1 (88/100) vient de l’<b>Université Paris Nanterre</b>, hors liste « Écoles Targets ». Avec la pertinence initiale (71), ce profil était sous le seuil de shortlist. Le N°2 (79/100) vient de <b>CentraleSupélec</b> : son score n’a pas été modifié par le ré-étalonnage.</div>
+            </div>
+          )}
+          <div className="grid md:grid-cols-2 gap-5 items-stretch">
+            {['A-842', 'B-109'].map(id => <ProfileCard key={id} id={id} anon={anon} status={list.find(c => c.id === id).status} decided={decided} onRetain={retain} onExperience={openExperience} />)}
+          </div>
+        </>)}
+
+        {tab === 'rank' && (<>
+          <div className="grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-5">
+            <Card className="p-5 min-w-0">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-2">
+                <div>
+                  <h3 className="font-display font-semibold text-base flex items-center gap-1.5">Scoring en deux temps <Tip text="À gauche, le classement par pertinence brute (matching CV ↔ fiche de poste). À droite, après ré-étalonnage : intégration des preuves ignorées et compensation des pénalités indirectes. Le ré-étalonnage ne fait jamais baisser un score : il élargit la shortlist sans en retirer personne. Aucun point n’est ajouté en fonction d’une caractéristique protégée." /></h3>
+                  <p className="text-xs text-muted">Survolez une ligne pour voir le détail · {list.length} profils les mieux classés</p>
+                </div>
+                <div className="flex flex-wrap gap-3 text-[11px] text-muted">
+                  <span className="inline-flex items-center gap-1"><span className="h-1 w-4 rounded bg-emer" />Repêché</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-1 w-4 rounded bg-cap" />Shortlist, score conservé</span>
+                  <span className="inline-flex items-center gap-1"><span className="h-1 w-4 rounded bg-slate-300" />Hors shortlist</span>
+                </div>
+              </div>
+              <div className="overflow-x-auto" onMouseLeave={() => setHover(null)}>
+                <BumpChart list={list} cutoff={req.cutoff} hover={hover} setHover={setHover} onPick={setPicked} />
+              </div>
+            </Card>
+
+            <div className="flex flex-col gap-5 min-w-0">
+              {focus && (
+                <Card className="p-5 fade-in" key={focus.id}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap"><span className="font-mono font-semibold">#{focus.id}</span><StatusPill s={focus.status} /><SourceTag k={focus.source} /></div>
+                      <div className="text-xs text-muted mt-1">Rang {rankB(focus.id)} → <b className="text-ink">{rankA(focus.id)}</b></div>
+                    </div>
+                    <div className="text-right font-display">
+                      <div className="text-xs text-muted font-sans">initial → ré-étalonné</div>
+                      <div className="text-2xl font-bold tnum">{focus.init} <span className="text-muted text-lg">→</span> <span className={focus.final > focus.init ? 'text-emer' : focus.final < focus.init ? 'text-[#b45309]' : ''}>{focus.final}</span></div>
+                    </div>
+                  </div>
+                  <ul className="mt-4 flex flex-col gap-2.5">
+                    {focus.adj.length === 0 && <li className="text-sm text-muted">Aucun ajustement : le score initial ne portait aucun effet indirect détecté.</li>}
+                    {focus.adj.map((a, i) => (
+                      <li key={i} className="flex gap-3">
+                        <span className="h-8 w-8 rounded-lg bg-canvas grid place-items-center shrink-0"><Icon name={ADJ[a.k].ic} size={16} className="text-cap" /></span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex justify-between gap-2 text-sm font-semibold"><span>{ADJ[a.k].l}</span><span className={`tnum ${a.pts > 0 ? 'text-emer' : 'text-[#b45309]'}`}>{a.pts > 0 ? '+' : ''}{a.pts}</span></div>
+                          <div className="text-xs text-muted leading-relaxed">{ADJ[a.k].d}</div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                  {passedItw(focus) ? (
+                    <div className="mt-4 pt-4 border-t border-line">
+                      <div className="eyebrow text-muted mb-1">Profil 360° post-entretien</div>
+                      <InterviewRadar cands={[focus]} compact />
+                    </div>
+                  ) : (
+                    <div className="mt-4 pt-3 border-t border-line text-xs text-muted flex items-center gap-1.5"><Icon name="Radar" size={14} />Le Profil 360° (araignée) est généré dès que l’entretien est réalisé.</div>
+                  )}
+                </Card>
+              )}
+              <Card className="p-5">
+                <h3 className="font-display font-semibold text-base mb-1 flex items-center gap-1.5">Équité de la shortlist <Tip text="Disparate Impact Ratio : taux de sélection du groupe étudié ÷ taux du groupe de référence. Sous 0,80, l’impact est défavorable (règle des 4/5)." /></h3>
+                <p className="text-xs text-muted mb-3">Avant / après ré-étalonnage · seuil légal 0,80</p>
+                <div className="flex flex-col gap-3">
+                  {FAIR_SEG.map((s, i) => {
+                    const b = fair[i * 2], a = fair[i * 2 + 1];
+                    return (
+                      <div key={s}>
+                        <div className="flex justify-between text-xs mb-1"><span>{s}</span><span className="tnum font-mono"><span className={b < .8 ? 'text-[#b45309]' : 'text-muted'}>{dec(b)}</span> → <b className="text-emer">{dec(a)}</b></span></div>
+                        <div className="relative h-3 rounded-full bg-slate-100">
+                          <div className="absolute inset-y-0 left-0 rounded-full bg-amb/40" style={{ width: (b - .5) / .5 * 100 + '%' }} />
+                          <div className="absolute top-0.5 bottom-0.5 left-0 rounded-full bg-emer" style={{ width: (a - .5) / .5 * 100 + '%', transition: 'width .6s' }} />
+                          <div className="absolute -top-1 -bottom-1 w-px bg-ink" style={{ left: '60%' }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="mt-3 text-[11px] text-muted">Échelle 0,50 à 1,00 · trait = 0,80. Les données démographiques servent uniquement à cet audit, jamais au score.</div>
+                {(() => {
+                  const tg = list.filter(c => c.target);
+                  const tgB = tg.filter(c => c.init >= req.cutoff).length, tgA = tg.filter(c => c.final >= req.cutoff).length;
+                  const lower = list.filter(c => c.final < c.init).length;
+                  return (
+                    <div className="mt-4 rounded-lg bg-emer/[0.07] border border-emer/25 p-3">
+                      <div className="text-xs font-semibold flex items-center gap-1.5 mb-2"><Icon name="ShieldCheck" size={14} className="text-emer" />Garde-fou de non-pénalisation</div>
+                      <ul className="text-xs flex flex-col gap-1">
+                        <li className="flex justify-between gap-2"><span>Scores en baisse après ré-étalonnage</span><b className="tnum text-[#047857]">{lower}</b></li>
+                        <li className="flex justify-between gap-2"><span>Profils d’Écoles Targets en shortlist</span><b className="tnum">{tgB} → {tgA}{tgA >= tgB ? ' (100 % conservés)' : ''}</b></li>
+                        <li className="flex justify-between gap-2"><span>Taille de la shortlist</span><b className="tnum">{beforeShort.length} → {afterShort.length} (élargie)</b></li>
+                      </ul>
+                      <div className="text-[11px] text-muted mt-2">Le ré-étalonnage aide à repérer des talents sous-évalués. Il ne retire aucun point et ne fait sortir personne de la shortlist.</div>
+                    </div>
+                  );
+                })()}
+              </Card>
+            </div>
+          </div>
+
+          <Card className="overflow-hidden">
+            <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line">
+              <div>
+                <h3 className="font-display font-semibold text-base">Profils du poste</h3>
+                <p className="text-xs text-muted">Décision 100 % humaine : l’IA propose, le recruteur valide.</p>
+              </div>
+              {(req.stage === 'screening' || list.some(c => c.status === 'Nouveau')) && (
+                <button onClick={validateShortlist} className="inline-flex items-center gap-2 rounded-lg bg-cap text-white px-4 py-2 text-sm font-semibold"><Icon name="UserCheck" size={16} />Valider la shortlist ({list.filter(c => sel[c.id]).length})</button>
+              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[760px]">
+                <thead><tr className="text-left text-[11px] uppercase tracking-wider text-muted bg-canvas">
+                  <th className="px-5 py-2 font-semibold">Rang</th><th className="px-3 py-2 font-semibold">Profil</th><th className="px-3 py-2 font-semibold">Canal</th><th className="px-3 py-2 font-semibold">Initial</th><th className="px-3 py-2 font-semibold">Ajustements</th><th className="px-3 py-2 font-semibold">Final</th><th className="px-3 py-2 font-semibold">Statut</th><th className="px-5 py-2 font-semibold">Action</th>
+                </tr></thead>
+                <tbody className="divide-y divide-line">
+                  {sorted.map((c, i) => {
+                    const isUp = c.init < req.cutoff && c.final >= req.cutoff, isDown = c.init >= req.cutoff && c.final < req.cutoff;
+                    return (
+                      <tr key={c.id} onMouseEnter={() => setHover(c.id)} onMouseLeave={() => setHover(null)} className={`transition ${hover === c.id ? 'bg-canvas' : ''} ${c.final < req.cutoff ? 'text-muted' : ''}`}>
+                        <td className="px-5 py-2.5 font-display font-bold tnum">{i + 1}</td>
+                        <td className="px-3 py-2.5"><span className="font-mono font-semibold text-ink">#{c.id}</span>{c.isNew && <Pill tone="vib" className="ml-2">Nouveau</Pill>}{isUp && <Pill tone="emer" icon="TrendingUp" className="ml-2">Repêché</Pill>}{isDown && <Pill tone="amb" icon="TrendingDown" className="ml-2">Sorti</Pill>}</td>
+                        <td className="px-3 py-2.5"><SourceTag k={c.source} /></td>
+                        <td className="px-3 py-2.5 tnum">{c.init}</td>
+                        <td className="px-3 py-2.5"><div className="flex flex-wrap gap-1">{c.adj.map((a, j) => <Tip key={j} text={ADJ[a.k].l} width="w-48"><span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold tnum ${a.pts > 0 ? 'bg-emer/10 text-[#047857]' : 'bg-amb/15 text-[#a16207]'}`}><Icon name={ADJ[a.k].ic} size={11} className="inline -mt-0.5 mr-0.5" />{a.pts > 0 ? '+' : ''}{a.pts}</span></Tip>)}</div></td>
+                        <td className="px-3 py-2.5 font-display font-bold tnum text-ink">{c.final}</td>
+                        <td className="px-3 py-2.5"><StatusPill s={c.status} /></td>
+                        <td className="px-5 py-2.5">{actionFor(c)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        </>)}
+
+        {tab === 'method' && <Method />}
+      </>)}
+
+      <RevealModal open={modal} onClose={() => setModal(false)} onConfirm={() => { setModal(false); setAnon(false); toast({ msg: 'Identités dévoilées. Action horodatée dans le journal d’audit.', icon: 'Eye', tone: 'amb' }); }} />
+    </div>
+  );
+}
+
+/* ---------- Méthode de scoring ---------- */
+const SUB = {
+  sf: [['Compétences tech & data', 15], ['Compétences business & conseil', 10], ['Certifications & mises en situation vérifiées', 10]],
+  se: [['Leadership & engagement collectif', 10], ['Communication & vulgarisation', 9], ['Curiosité & apprentissage autonome', 8], ['Adaptabilité & orientation client', 8]],
+  rp: [['Résolution de problèmes structurée', 12], ['Expériences transférables', 10], ['Agilité & vitesse d’apprentissage', 8]],
+};
+const LOCKED = [
+  ['Nom de l’école', 'GraduationCap', 'Variable exclue par conception : l’établissement n’est jamais transmis au modèle.'],
+  ['Genre', 'Users', 'Critère prohibé (C. trav., art. L1132-1). Neutralisé dès l’ingestion, accords grammaticaux compris.'],
+  ['Âge', 'Cake', 'Critère prohibé. Dates de naissance et années de diplôme masquées.'],
+  ['Code postal', 'MapPin', 'Critère prohibé (lieu de résidence).'],
+  ['Canal de sourcing', 'Share2', 'Sert au reporting Source Effectiveness uniquement, jamais au score.'],
+];
+const SIM = [{ id: 'A-842', p: { sf: 30, se: 33, rp: 25 } }, { id: 'C-377', p: { sf: 31, se: 27, rp: 24 } }, { id: 'D-215', p: { sf: 26, se: 30, rp: 23 } }, { id: 'E-560', p: { sf: 28, se: 25, rp: 24 } }, { id: 'B-109', p: { sf: 31, se: 24, rp: 24 } }];
+const PRESETS = [['A4 – Consultant junior (défaut)', { sf: 35, se: 35, rp: 30 }], ['Alternance (potentiel)', { sf: 25, se: 35, rp: 40 }], ['A5 – Consultant (expertise)', { sf: 45, se: 30, rp: 25 }]];
+
+function Method() {
+  const [w, setW] = useState({ sf: 35, se: 35, rp: 30 });
+  const total = w.sf + w.se + w.rp;
+  const scored = SIM.map(s => ({ ...s, sim: Math.round(PILLARS.reduce((a, p) => a + (w[p.k] / total) * 100 * (s.p[p.k] / p.max), 0)) })).sort((a, b) => b.sim - a.sim);
+  return (
+    <div className="flex flex-col gap-5">
+      <Card className="p-5">
+        <h3 className="font-display font-semibold text-lg">Comment les 100 points sont attribués</h3>
+        <p className="text-sm text-muted mt-1 mb-4 max-w-2xl">Référentiel validé par le Comité Gouvernance IA. Chaque point est rattaché à une preuve sourcée dans le parcours du candidat. Les pondérations diffèrent selon le grade visé.</p>
+        <div className="grid md:grid-cols-3 gap-3">
+          {PILLARS.map(p => (
+            <div key={p.k} className="rounded-lg border border-line p-4">
+              <div className="flex items-center gap-2"><span className="h-8 w-8 rounded-lg grid place-items-center text-white" style={{ background: p.color }}><Icon name={p.icon} size={16} /></span><div className="font-semibold text-sm leading-tight flex-1">{p.label}</div><span className="font-display font-bold tnum">{p.max}</span></div>
+              <ul className="mt-3 flex flex-col gap-2">
+                {SUB[p.k].map(([l, v]) => <li key={l} className="text-xs"><div className="flex justify-between gap-2 mb-1"><span>{l}</span><span className="font-semibold tnum">{v} pts</span></div><Bar value={v} max={15} color={p.color} /></li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <div className="grid lg:grid-cols-2 gap-5">
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <h3 className="font-display font-semibold text-base flex items-center gap-2"><Icon name="SlidersHorizontal" size={18} className="text-cap" />Simulateur de pondération</h3>
+            <button onClick={() => setW({ sf: 35, se: 35, rp: 30 })} className="text-xs text-cap font-semibold hover:underline inline-flex items-center gap-1"><Icon name="RotateCcw" size={12} />Réinitialiser</button>
+          </div>
+          <div className="flex flex-wrap gap-2 mb-4">
+            {PRESETS.map(([l, v]) => { const on = v.sf === w.sf && v.se === w.se && v.rp === w.rp;
+              return <button key={l} onClick={() => setW(v)} className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${on ? 'bg-cap text-white border-cap' : 'bg-white border-line text-muted hover:border-cap/40'}`}>{l}</button>; })}
+          </div>
+          <div className="flex flex-col gap-4">
+            {PILLARS.map(p => (
+              <div key={p.k}>
+                <div className="flex justify-between text-sm mb-1"><label htmlFor={'w-' + p.k} className="font-medium flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />{p.label}</label><span className="font-semibold tnum">{Math.round(w[p.k] / total * 100)} %</span></div>
+                <input id={'w-' + p.k} type="range" min="15" max="60" value={w[p.k]} onChange={e => setW(prev => ({ ...prev, [p.k]: +e.target.value }))} className="w-full" />
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 pt-4 border-t border-line">
+            <div className="eyebrow text-muted mb-2">Variables verrouillées à 0 %</div>
+            <div className="flex flex-col gap-2">
+              {LOCKED.map(([l, ic, t]) => (
+                <div key={l} className="flex items-center gap-3 rounded-lg bg-canvas px-3 py-2">
+                  <Icon name={ic} size={16} className="text-muted" /><span className="text-sm font-medium flex-1">{l}</span>
+                  <span className="font-mono text-xs font-semibold tnum">0 %</span><Tip text={t} align="right"><Icon name="Lock" size={14} className="text-emer" /></Tip>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+        <Card className="p-5">
+          <h3 className="font-display font-semibold text-base mb-1">Classement simulé (poste R-1184)</h3>
+          <p className="text-xs text-muted mb-4">Scores recalculés en direct à partir des preuves par pilier.</p>
+          <div className="flex flex-col gap-2.5">
+            {scored.map((s, i) => (
+              <div key={s.id} className="flex items-center gap-3 rounded-lg px-3 py-2.5 border border-line">
+                <span className="font-display font-bold text-muted w-5 tnum">{i + 1}</span>
+                <span className="font-mono text-sm font-semibold w-16">#{s.id}</span>
+                <div className="flex-1 h-6 rounded bg-slate-100 overflow-hidden flex">{PILLARS.map(p => <div key={p.k} style={{ width: (w[p.k] / total) * 100 * (s.p[p.k] / p.max) + '%', background: p.color, transition: 'width .4s' }} />)}</div>
+                <span className="font-display font-bold tnum w-8 text-right">{s.sim}</span>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 rounded-lg bg-ink text-white p-4 text-sm leading-relaxed flex gap-3">
+            <Icon name="Scale" size={20} className="text-vib mt-0.5" />
+            <div><b>Règle de ré-étalonnage :</b> le moteur ne fait que remonter des profils sous-évalués (preuves ignorées, pénalités indirectes liées à l’établissement, aux interruptions, à la localisation ou au vocabulaire). <b>Aucun score ne baisse</b> : les profils d’Écoles Targets gardent leur score et leur place. Aucun point n’est ajouté en fonction d’un groupe d’appartenance.</div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   ÉCRAN 3 — HR INSIGHTS
+   ===================================================================== */
+const GATES = ['Sourcés', 'Entretien recruteur', 'Entretien opérationnel', 'Offres', 'Recrutés'];
+const BASE_RATES = [0.24, 0.44, 0.447, 0.80];
+const ADJ_GRADE = { all: [0, 0, 0, 0], alt: [0.04, 0.05, 0.02, 0.06], A4: [0, 0, 0, 0], A5: [-0.05, -0.03, 0.04, -0.04] };
+const F_GRADE = { all: 1, alt: 0.3, A4: 0.45, A5: 0.25 };
+const TRENDS = [null, { l: 'Stable', v: '+0,4 pt', t: 'slate' }, { l: 'En baisse', v: '−7,1 pts', t: 'red' }, { l: 'En hausse', v: '+4,9 pts', t: 'emer' }, { l: 'En hausse', v: '+15,2 pts', t: 'emer' }];
+const MARKET = [null, [0.20, 0.26], [0.45, 0.55], [0.38, 0.46], [0.70, 0.80]];
+const SRC_STATS = [
+  { k: 'linkedin', hires: .34, prof: .31, mh: [.25, .30], mp: [.22, .28], mc: [.05, .07], bh: 'above', bp: 'above', bc: 'below', trend: 'Stable +1,0 pt', tt: 'slate' },
+  { k: 'chasse', hires: .18, prof: .09, mh: [.12, .16], mp: [.05, .08], mc: [.10, .14], bh: 'above', bp: 'above', bc: 'below', trend: 'En hausse +12,1 pts', tt: 'emer' },
+  { k: 'cooptation', hires: .22, prof: .08, mh: [.15, .20], mp: [.05, .07], mc: [.13, .18], bh: 'above', bp: 'above', bc: 'below', trend: 'En hausse +7,5 pts', tt: 'emer' },
+  { k: 'autre', hires: .09, prof: .12, bh: 'nc', bp: 'nc', bc: 'nc', trend: 'Échantillon insuffisant', tt: 'slate' },
+  { k: 'spontanee', hires: .17, prof: .40, mh: [.20, .28], mp: [.45, .55], mc: [.015, .025], bh: 'below', bp: 'below', bc: 'in', trend: 'Échantillon insuffisant', tt: 'slate' },
+];
+const BADGE = { above: ['Au-dessus du marché', 'emer'], below: ['Sous le marché', 'red'], in: ['Dans la fourchette', 'vib'], nc: ['Non comparable', 'slate'] };
+const PARITY = { all: [41, 43, 45, 47, 48], alt: [44, 46, 47, 49, 50], A4: [42, 44, 46, 47, 48], A5: [37, 39, 41, 44, 45] };
+const NONTARGET = { all: [58, 52, 49, 47, 46], alt: [66, 61, 58, 56, 55], A4: [57, 51, 48, 46, 45], A5: [52, 47, 44, 42, 41] };
+const COHORT = [3.1, 3.3, 3.2, 3.5, 3.6, 3.8, 3.7, 3.9, 4.0, 4.1];
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.'];
+const DIR_ROWS = [
+  { seg: 'Genre', cmp: 'Femmes / Hommes', step: 'Shortlist', dir: 0.96 },
+  { seg: 'Genre · A5 Consultant', cmp: 'Femmes / Hommes', step: 'Entretien opérationnel', dir: 0.88, watch: true },
+  { seg: 'Origine académique', cmp: 'Hors Targets / Targets', step: 'Shortlist', dir: 0.94 },
+  { seg: 'Âge', cmp: '26 ans et + / moins de 26 ans', step: 'Shortlist', dir: 0.91 },
+  { seg: 'Lieu de résidence', cmp: 'QPV / hors QPV', step: 'Screening', dir: 0.90 },
+  { seg: 'Parcours', cmp: 'Reconversion / linéaire', step: 'Offre', dir: 0.89 },
+];
+
+function FunnelShape({ counts }) {
+  const W = 1000, H = 170, n = counts.length, cw = W / n, mid = H / 2;
+  const h = counts.map(c => 44 + 112 * Math.sqrt(c / counts[0]));
+  const pts = []; for (let i = 0; i < n; i++) { pts.push([i * cw, h[i]]); pts.push([(i + 1) * cw, i < n - 1 ? h[i + 1] : h[i]]); }
+  const top = pts.map(([x, hh]) => `${x},${mid - hh / 2}`).join(' ');
+  const bot = pts.slice().reverse().map(([x, hh]) => `${x},${mid + hh / 2}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="w-full h-[150px] block" aria-hidden="true">
+      <defs>
+        <linearGradient id="fg" x1="0" x2={W} y1="0" y2="0" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#0070AD" /><stop offset=".45" stopColor="#12ABDB" /><stop offset=".8" stopColor="#7FD46A" /><stop offset="1" stopColor="#95E616" />
+        </linearGradient>
+      </defs>
+      <polygon points={top + ' ' + bot} fill="url(#fg)" style={{ transition: 'all .5s' }} />
+      {[1, 2, 3, 4].map(i => <line key={i} x1={i * cw} x2={i * cw} y1="0" y2={H} stroke="#fff" strokeOpacity=".7" strokeWidth="2" />)}
+    </svg>
+  );
+}
+
+function CohortChart() {
+  const W = 420, H = 150, pl = 34, pr = 10, pt = 12, pb = 24;
+  const x = i => pl + i * (W - pl - pr) / (COHORT.length - 1), y = v => pt + (1 - (v - 2.5) / 2) * (H - pt - pb);
+  const d = COHORT.map((v, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(v)).join(' ');
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Taux de conversion des cohortes matures">
+      {[3, 3.5, 4, 4.5].map(t => <g key={t}><line x1={pl} x2={W - pr} y1={y(t)} y2={y(t)} stroke="#E3E8EF" strokeDasharray="3 4" /><text x={pl - 6} y={y(t) + 3} fontSize="9.5" textAnchor="end" fill="#5B6B7F">{String(t).replace('.', ',')}</text></g>)}
+      <path d={d + ` L${x(COHORT.length - 1)} ${H - pb} L${pl} ${H - pb} Z`} fill="#12ABDB" opacity=".12" />
+      <path d={d} fill="none" stroke="#0070AD" strokeWidth="2.2" />
+      {COHORT.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r={i === COHORT.length - 1 ? 4 : 2.5} fill={i === COHORT.length - 1 ? '#0070AD' : '#fff'} stroke="#0070AD" strokeWidth="1.5" />)}
+      <text x={x(COHORT.length - 1) - 6} y={y(COHORT[COHORT.length - 1]) - 9} fontSize="10.5" textAnchor="end" fontWeight="700" fill="#0070AD">4,1 %</text>
+      {MONTHS.map((m, i) => i % 3 === 0 || i === MONTHS.length - 1 ? <text key={m} x={x(i)} y={H - 6} fontSize="9.5" textAnchor="middle" fill="#5B6B7F">{m}</text> : null)}
+    </svg>
+  );
+}
+
+function GateBars({ values, color, unit = '%' }) {
+  return (
+    <div className="grid grid-cols-5 gap-2 items-end h-36">
+      {values.map((v, i) => (
+        <div key={i} className="flex flex-col items-center gap-1 h-full justify-end">
+          <span className="text-xs font-semibold tnum">{v}{unit}</span>
+          <div className="w-full rounded-t-md" style={{ height: v * 1.6 + 'px', background: color, opacity: .45 + i * .13, transition: 'height .5s' }} />
+          <span className="text-[10px] text-muted text-center leading-tight h-7">{GATES[i]}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Insights({ reqs, cands, toast }) {
+  const [grade, setGrade] = useState('all');
+  const [market, setMarket] = useState(false);
+  const [auditing, setAuditing] = useState(false);
+  const [lastRun, setLastRun] = useState('il y a 2 h');
+  const [log, setLog] = useState([
+    { t: '09:42', tone: 'emer', ic: 'CircleCheck', m: 'Test hebdomadaire de Disparate Impact : 6/6 segments conformes (seuil 0,80).' },
+    { t: '08:15', tone: 'amb', ic: 'TriangleAlert', m: 'A5 Consultant · Genre à l’entretien opérationnel : DIR 0,88. Conforme, placé sous surveillance.' },
+    { t: 'Hier', tone: 'cap', ic: 'Eye', m: 'Levée d’anonymisation sur R-1184, validée par L. Martin (HITL).' },
+    { t: '15/11', tone: 'emer', ic: 'ShieldCheck', m: 'Recalibrage du modèle v4.1 approuvé par le Comité Gouvernance IA.' },
+  ]);
+
+  const counts = useMemo(() => {
+    const out = [21480 * F_GRADE[grade]];
+    for (let i = 0; i < 4; i++) out.push(out[i] * (BASE_RATES[i] + ADJ_GRADE[grade][i]));
+    return out.map(Math.round);
+  }, [grade]);
+  const rates = counts.slice(1).map((c, i) => c / counts[i]);
+  const hires = counts[4], sourced = counts[0];
+  const allC = Object.values(cands).flat();
+  const liveHired = allC.filter(c => c.status === 'Recruté·e').length;
+
+  const runAudit = () => {
+    setAuditing(true);
+    setTimeout(() => {
+      setAuditing(false); setLastRun('à l’instant');
+      const n = new Date(); const hh = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+      setLog(l => [{ t: hh, tone: 'emer', ic: 'CircleCheck', m: 'Audit à la demande : 6/6 segments conformes. Rapport archivé au registre AI Act.' }, ...l]);
+      toast({ msg: 'Audit d’équité terminé : 6/6 segments conformes.', icon: 'ShieldCheck' });
+    }, 1600);
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+        <div>
+          <div className="eyebrow text-cap">Recruitment Funnel</div>
+          <h2 className="font-display text-xl md:text-2xl font-semibold">Comment progressent les candidats ?</h2>
+          <p className="text-xs text-muted mt-1">Parcours depuis le 1er janvier · vivier exclu du pipeline actif · données fictives, ordres de grandeur réalistes</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Seg value={grade} onChange={setGrade} options={[['all', 'Tous les grades'], ['alt', 'Alternants'], ['A4', 'A4 – Consultant junior'], ['A5', 'A5 – Consultant']]} />
+        </div>
+      </div>
+
+      <Card className="p-5 relative">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 className="font-display font-semibold text-base">Parcours candidat</h3>
+            <p className="text-xs text-muted">Étapes atteintes, progression observée et tendance des cohortes matures</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emer/30 bg-emer/10 px-3 py-1 text-xs font-semibold text-[#047857]"><span className="h-2 w-2 rounded-full bg-emer animate-pulse" />Instantané des sources en direct</span>
+            <button onClick={() => setMarket(m => !m)} aria-expanded={market} className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${market ? 'bg-ink text-white border-ink' : 'border-line hover:border-cap/40'}`}><Icon name="Info" size={14} />Références marché</button>
+          </div>
+        </div>
+        {market && (
+          <div className="mb-4 rounded-lg border border-line bg-canvas p-4 fade-in">
+            <div className="text-xs font-semibold mb-2">Fourchettes de référence · panel ESN & Conseil France (fictif, à remplacer par le référentiel interne)</div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+              {[1, 2, 3, 4].map(i => (
+                <div key={i} className="rounded-md bg-white border border-line p-2.5">
+                  <div className="text-muted">{GATES[i - 1]} → {GATES[i]}</div>
+                  <div className="font-semibold tnum mt-0.5">{pct(MARKET[i][0], 0)} – {pct(MARKET[i][1], 0)}</div>
+                  <div className={`mt-1 font-semibold ${rates[i - 1] >= MARKET[i][0] && rates[i - 1] <= MARKET[i][1] ? 'text-[#0b7fa6]' : rates[i - 1] > MARKET[i][1] ? 'text-[#047857]' : 'text-[#a16207]'}`}>Nous : {pct(rates[i - 1])}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="overflow-x-auto -mx-5 px-5">
+          <div className="min-w-[760px] rounded-xl bg-canvas/70 border border-line overflow-hidden">
+            <div className="grid grid-cols-5">
+              {GATES.map((g, i) => (
+                <div key={g} className={`px-4 pt-3 pb-2 ${i ? 'border-l border-line' : ''}`}>
+                  <div className="text-[10px] text-muted font-mono">0{i + 1}</div>
+                  <div className="font-semibold text-sm">{g}</div>
+                  <div className="font-display text-2xl font-bold tnum mt-1">{fmt(counts[i])}</div>
+                  <div className="text-[11px] text-muted h-4">{i === 0 ? 'Candidats suivis' : `${pct(rates[i - 1])} de passage`}</div>
+                  <div className="mt-1.5 h-6">
+                    {TRENDS[i] && <span className="inline-flex items-center gap-1"><Pill tone={TRENDS[i].t} icon={TRENDS[i].t === 'red' ? 'TrendingDown' : TRENDS[i].t === 'emer' ? 'TrendingUp' : 'MoveRight'}>{TRENDS[i].l} {TRENDS[i].v}</Pill><Tip text={`Évolution du taux de passage vers « ${g} » par rapport à la même période N-1, calculée sur les cohortes matures (candidatures de plus de 90 jours).`} /></span>}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <FunnelShape counts={counts} />
+          </div>
+        </div>
+        <div className="grid md:grid-cols-3 gap-4 mt-5">
+          <div className="rounded-lg border border-line p-4 md:col-span-2">
+            <div className="flex items-center justify-between gap-2 mb-1"><div className="text-sm font-semibold flex items-center gap-1.5">Tendance des cohortes matures <Tip text="Part des candidats sourcés il y a plus de 90 jours qui ont été recrutés, par mois de sourcing." /></div><Pill tone="emer" icon="TrendingUp">+1,0 pt depuis janvier</Pill></div>
+            <CohortChart />
+          </div>
+          <div className="flex flex-col gap-3">
+            <div className="rounded-lg border border-line p-4">
+              <div className="text-xs text-muted">Conversion globale Sourcés → Recrutés</div>
+              <div className="font-display text-2xl font-bold tnum">{pct(hires / sourced)}</div>
+              <div className="text-[11px] text-muted">{fmt(hires)} recrutements · dont {liveHired} validés cette semaine dans MAZELIA</div>
+            </div>
+            <div className="rounded-lg border border-line p-4">
+              <div className="text-xs text-muted flex items-center gap-1">Vivier (hors pipeline actif) <Tip text="Profils consentants conservés 24 mois, reproposés automatiquement quand un poste correspond." /></div>
+              <div className="font-display text-2xl font-bold tnum">{fmt(sourced * 0.16)}</div>
+              <div className="text-[11px] text-muted">dont {fmt(sourced * 0.16 * 0.21)} repêchés par le ré-étalonnage</div>
+            </div>
+            <div className="rounded-lg border border-line p-4">
+              <div className="text-xs text-muted">Délai moyen de recrutement</div>
+              <div className="font-display text-2xl font-bold tnum">32 j <span className="text-sm text-emer font-semibold">−9 j</span></div>
+            </div>
+          </div>
+        </div>
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <div className="eyebrow text-cap">Source Effectiveness</div>
+            <h3 className="font-display font-semibold text-lg">Efficacité des canaux de sourcing</h3>
+          </div>
+          <Tip align="right" text="Part des recrutements : poids du canal dans les embauches. Part des profils : poids du canal dans les candidats sourcés. Taux de transformation : recrutés ÷ profils du canal. Badges comparés aux fourchettes marché." />
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {SRC_STATS.map(s => {
+            const src = SRC[s.k]; const prof = sourced * s.prof, hh = hires * s.hires, closed = hh / prof;
+            const cell = (label, val, b, range) => (
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <div className="text-[10px] uppercase tracking-wider text-muted font-semibold leading-tight">{label}</div>
+                <div className="font-display text-lg font-bold tnum">{val}</div>
+                <Tip text={range ? `Fourchette marché : ${pct(range[0], 1)} – ${pct(range[1], 1)}` : 'Canal hétérogène : pas de référence marché.'} width="w-48"><Pill tone={BADGE[b][1]}>{BADGE[b][0]}</Pill></Tip>
+              </div>
+            );
+            return (
+              <div key={s.k} className="rounded-lg border border-line p-4 flex flex-col gap-3">
+                <div className="flex items-center gap-2"><span className="h-7 w-7 rounded-lg grid place-items-center text-white" style={{ background: src.c }}><Icon name={src.ic} size={14} /></span><span className="font-semibold text-sm leading-tight">{src.l}</span></div>
+                <div className="pb-3 border-b border-line">{cell('Part des recrutements', pct(s.hires, 0), s.bh, s.mh)}<div className="text-[11px] text-muted mt-1 tnum">{fmt(hh)} recrutés</div></div>
+                <div className="grid grid-cols-2 gap-2 pb-3 border-b border-line">
+                  {cell('Part des profils', pct(s.prof, 0), s.bp, s.mp)}
+                  {cell('Taux de transfo.', pct(closed, 1), s.bc, s.mc)}
+                </div>
+                <div className="text-xs flex items-center gap-1.5 mt-auto"><Icon name={s.tt === 'emer' ? 'TrendingUp' : s.trend.startsWith('Stable') ? 'MoveRight' : 'CircleDashed'} size={14} className={s.tt === 'emer' ? 'text-emer' : 'text-muted'} />{s.trend}</div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      <div className="grid lg:grid-cols-3 gap-5">
+        <Card className="p-5">
+          <h3 className="font-display font-semibold text-base mb-1">Part de femmes à chaque étape</h3>
+          <p className="text-xs text-muted mb-3">{grade === 'all' ? 'Tous les grades' : grade === 'alt' ? 'Alternants' : GRADES[grade]} · objectif : pas de déperdition d’une étape à l’autre</p>
+          <GateBars values={PARITY[grade]} color="#12ABDB" />
+        </Card>
+        <Card className="p-5">
+          <h3 className="font-display font-semibold text-base mb-1">Profils hors « Écoles Targets »</h3>
+          <p className="text-xs text-muted mb-3">46 % des recrutés, +28 pts vs l’année précédente</p>
+          <GateBars values={NONTARGET[grade]} color="#0070AD" />
+        </Card>
+        <Card className="p-5">
+          <h3 className="font-display font-semibold text-base mb-1">Impact du repêchage</h3>
+          <p className="text-xs text-muted mb-3">Profils sous le seuil en pertinence initiale, remontés par le ré-étalonnage</p>
+          <div className="flex flex-col gap-2.5">
+            {[['Profils repêchés', 214, 'TrendingUp'], ['Entretiens obtenus', 96, 'CalendarCheck'], ['Recrutés', 61, 'BadgeCheck']].map(([l, v, ic], i) => (
+              <div key={l} className="flex items-center gap-3">
+                <Icon name={ic} size={16} className="text-emer" />
+                <div className="flex-1"><div className="flex justify-between text-sm mb-1"><span>{l}</span><span className="font-display font-bold tnum">{v}</span></div><Bar value={v} max={214} color="#10B981" /></div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 rounded-lg bg-emer/[0.08] border border-emer/25 p-3 text-xs leading-relaxed"><b className="tnum">7,5 %</b> des recrutements de l’année n’auraient pas passé le premier filtre sans ré-étalonnage.</div>
+        </Card>
+      </div>
+
+      <div className="grid xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5">
+        <Card className="overflow-hidden min-w-0">
+          <div className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line">
+            <div>
+              <h3 className="font-display font-semibold text-base flex items-center gap-1.5">Diversité & équité · Disparate Impact Ratio <Tip text="DIR = taux de sélection du groupe étudié ÷ taux du groupe de référence. Sous 0,80 : impact défavorable. MAZELIA place un segment sous surveillance sous 0,90." /></h3>
+              <div className="text-xs text-muted mt-0.5">Dernier test : {lastRun} · seuil légal 0,80 · vigilance interne 0,90</div>
+            </div>
+            <button onClick={runAudit} disabled={auditing} className="inline-flex items-center gap-2 rounded-lg border border-cap text-cap px-3 py-2 text-sm font-semibold hover:bg-cap/5 disabled:opacity-60 shrink-0"><Icon name={auditing ? 'LoaderCircle' : 'RefreshCw'} size={15} className={auditing ? 'spin' : ''} />{auditing ? 'Audit en cours…' : 'Lancer un audit d’équité'}</button>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[600px]">
+              <thead><tr className="text-left text-[11px] uppercase tracking-wider text-muted bg-canvas"><th className="px-5 py-2 font-semibold">Segment</th><th className="px-3 py-2 font-semibold">Étape</th><th className="px-3 py-2 font-semibold w-48">DIR</th><th className="px-5 py-2 font-semibold">Statut</th></tr></thead>
+              <tbody className="divide-y divide-line">
+                {DIR_ROWS.map(r => (
+                  <tr key={r.seg} className={auditing ? 'opacity-50 transition' : 'transition'}>
+                    <td className="px-5 py-3"><div className="font-semibold">{r.seg}</div><div className="text-xs text-muted">{r.cmp}</div></td>
+                    <td className="px-3 py-3 text-muted">{r.step}</td>
+                    <td className="px-3 py-3"><div className="flex items-center gap-2"><div className="relative flex-1 h-2 rounded-full bg-slate-100"><div className="absolute inset-y-0 left-0 rounded-full" style={{ width: (r.dir - 0.6) / 0.4 * 100 + '%', background: r.watch ? '#F59E0B' : '#10B981' }} /><div className="absolute -top-1 -bottom-1 w-px bg-ink" style={{ left: '50%' }} /></div><span className="font-mono font-semibold tnum text-xs">{dec(r.dir)}</span></div></td>
+                    <td className="px-5 py-3">{r.watch ? <Pill tone="amb" icon="Eye">Conforme · surveillé</Pill> : <Pill tone="emer" icon="CircleCheck">Conforme</Pill>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        <Card className="p-5 min-w-0">
+          <h3 className="font-display font-semibold text-base mb-3 flex items-center gap-2"><Icon name="Activity" size={18} className="text-cap" />Journal d’audit</h3>
+          <ol className="flex flex-col gap-3">
+            {log.map((e, i) => (
+              <li key={e.t + i + e.m.length} className="flex gap-3 fade-in">
+                <span className={`h-7 w-7 rounded-full grid place-items-center shrink-0 ${e.tone === 'emer' ? 'bg-emer/10 text-emer' : e.tone === 'amb' ? 'bg-amb/15 text-[#b45309]' : 'bg-cap/10 text-cap'}`}><Icon name={e.ic} size={14} /></span>
+                <div className="min-w-0"><div className="text-[11px] text-muted font-mono">{e.t}</div><div className="text-sm leading-snug">{e.m}</div></div>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   ÉCRAN 4 — CANDIDATE EXPERIENCE
+   ===================================================================== */
+const CRITERIA = [
+  { k: 'com', label: 'Communication', icon: 'MessagesSquare', anchors: ['Discours confus', 'Clair par moments', 'Clair et structuré', 'Clair, adapté à l’interlocuteur', 'Percutant, vulgarise avec aisance'],
+    s: 'Votre communication : un discours clair, que vous avez su adapter à vos interlocuteurs.', a: 'Communication : structurer vos réponses selon la méthode Situation – Action – Résultat pour gagner en concision.' },
+  { k: 'cur', label: 'Curiosité', icon: 'Telescope', anchors: ['Peu de questions', 'Questions génériques', 'Questions pertinentes', 'Veille active démontrée', 'Apprend en autonomie, challenge le sujet'],
+    s: 'Votre curiosité, visible dans la pertinence de vos questions et votre veille personnelle.', a: 'Curiosité : approfondir votre veille sur les cas d’usage clients et l’illustrer par des exemples.' },
+  { k: 'cas', label: 'Cas pratique', icon: 'Puzzle', anchors: ['Pas de structure', 'Structure partielle', 'Démarche structurée', 'Structurée et priorisée', 'Structurée, chiffrée, actionnable'],
+    s: 'Votre résolution du cas pratique : hypothèses posées, étapes claires et priorisées.', a: 'Cas pratique : terminer par une recommandation chiffrée et priorisée (coûts, gains, calendrier).' },
+  { k: 'pos', label: 'Posture Conseil', icon: 'Handshake', anchors: ['Centré sur soi', 'Écoute ponctuelle', 'Écoute active', 'Reformule les enjeux client', 'Co-construit avec le client'],
+    s: 'Votre posture conseil : écoute active et reformulation des enjeux métier.', a: 'Posture conseil : démarrer chaque cas par une reformulation du besoin client et quelques questions de cadrage.' },
+];
+const BIAS_RULES = [
+  { re: /bon feeling|feeling|sympa/gi, cat: 'Jugement affectif', group: 'tone', action: 'Supprimé : impression non objectivable' },
+  { re: /timide/gi, cat: 'Trait de personnalité', group: 'tone', action: 'Reformulé en comportement observable' },
+  { re: /(manque (un peu )?de )?réseau/gi, cat: 'Origine sociale', group: 'social', action: 'Supprimé : capital social sans lien avec le poste' },
+  { re: /(les )?codes du conseil/gi, cat: 'Origine sociale', group: 'social', action: 'Supprimé : critère implicite d’appartenance' },
+  { re: /grandes? écoles?|prestig\w*|pas d'école d'ingé\w*/gi, cat: 'Origine scolaire', group: 'social', action: 'Supprimé : le poids « école » est de 0 %' },
+  { re: /rassurant/gi, cat: 'Effet de halo', group: 'tone', action: 'Supprimé' },
+  { re: /\bjeunes?\b|\bdynamique\b|\bâgée?\b|\bsenior\b/gi, cat: 'Âge', group: 'demo', action: 'Supprimé : critère prohibé (C. trav., art. L1132-1)' },
+  { re: /fit culturel|culture fit/gi, cat: 'Biais d’affinité', group: 'tone', action: 'Remplacé par le critère « Posture Conseil »' },
+  { re: /\baccent\b|nationalité|origine/gi, cat: 'Origine', group: 'social', action: 'Supprimé : critère prohibé' },
+  { re: /trou dans le cv|enceinte|enfants?\b|mariée?/gi, cat: 'Situation personnelle', group: 'demo', action: 'Supprimé : critère prohibé ou proxy' },
+  { re: /sûr de lui|sûre d'elle|il\/elle|qu'il ait/gi, cat: 'Marqueur de genre', group: 'demo', action: 'Neutralisé (formulation épicène)' },
+  { re: /pas sûr qu'il ait le niveau d'anglais/gi, cat: 'Supposition non vérifiée', group: 'tone', action: 'Remplacé par un critère testé (test de langue)' },
+];
+const SIGNALS = [
+  { re: /curieu|curiosit/i, s: 'Votre curiosité intellectuelle et la pertinence des questions posées pendant l’échange.' },
+  { re: /aws|certif/i, s: 'Votre démarche de certification (AWS Cloud Practitioner), signe d’une capacité à apprendre en autonomie.' },
+  { re: /structur/i, s: 'La structuration de votre raisonnement lors du cas pratique.' },
+  { re: /vulgaris/i, s: 'Votre aptitude à rendre accessibles des notions techniques pour un interlocuteur métier.' },
+  { re: /motiv/i, s: 'Votre motivation pour le poste, étayée par des exemples concrets de votre parcours.' },
+  { re: /frameworks?/i, s: 'Votre maîtrise des cadres méthodologiques et des fondamentaux théoriques.' },
+  { re: /chiffrage précis/i, s: 'La précision de votre chiffrage, qui rend vos recommandations directement exploitables.' },
+  { re: /iso 27001|analyse de risques/i, s: 'Votre expertise sur la norme ISO 27001 et l’analyse de risques.' },
+  { re: /\bsap\b/i, s: 'Votre connaissance de l’ERP SAP, un atout sur les projets supply chain.' },
+];
+const AXES = [
+  { re: /approfondir le chiffrage|business case/i, a: 'Approfondir le chiffrage d’un business case (ROI, coûts de migration) pour renforcer l’impact de vos recommandations.' },
+  { re: /théorique/i, a: 'Ancrer vos réponses dans des situations concrètes : partir d’un exemple client, puis remonter vers le cadre méthodologique.' },
+  { re: /peu de questions|besoin client/i, a: 'Démarrer chaque cas par une reformulation du besoin client et quelques questions de cadrage.' },
+  { re: /en équipe/i, a: 'Valoriser ou développer des expériences collectives : projet associatif, hackathon, équipe pluridisciplinaire.' },
+  { re: /timide/i, a: 'Prendre la parole dès les premières minutes pour poser le cadre de l’échange, un réflexe utile en atelier client.' },
+  { re: /priorisation/i, a: 'Prioriser explicitement vos recommandations (impact, effort, délai) avant de détailler le plan d’action.' },
+  { re: /synthèse/i, a: 'Gagner en synthèse à l’oral : annoncer la conclusion en premier, puis les arguments.' },
+];
+
+function analyze(notes) {
+  const flags = [];
+  BIAS_RULES.forEach(rule => { const m = (notes || '').match(rule.re); if (m) [...new Set(m.map(x => x.toLowerCase()))].forEach(x => flags.push({ match: x, cat: rule.cat, group: rule.group, action: rule.action })); });
+  return flags;
+}
+
+function kindOf(c) {
+  if (c.status === 'Recruté·e' || c.status === 'Offre envoyée') return 'offer';
+  if (c.status === 'Entretien planifié' || c.status === 'Shortlist') return 'invite';
+  if (c.status === 'Non retenu·e') return c.itw ? 'reject_itw' : 'reject_screen';
+  return 'pending';
+}
+const KIND_LABEL = { offer: ['Proposition d’embauche', 'emer', 'BadgeCheck'], invite: ['Invitation à entretien', 'cap', 'CalendarClock'], reject_itw: ['Feedback après entretien', 'slate', 'MessageSquareText'], reject_screen: ['Retour après analyse du CV', 'slate', 'FileSearch'], pending: ['Décision en attente', 'amb', 'Hourglass'] };
+
+function buildMessage({ c, req, reqs, info, notes, grid }) {
+  const kind = kindOf(c); const first = info.first || '[Prénom]';
+  const strengths = [], axes = [];
+  if (kind === 'offer' || kind === 'reject_itw') {
+    SIGNALS.forEach(x => { if (x.re.test(notes)) strengths.push(x.s); });
+    CRITERIA.forEach(cr => { if (grid && grid[cr.k] >= 4 && strengths.length < 4) strengths.push(cr.s); });
+    AXES.forEach(x => { if (x.re.test(notes)) axes.push(x.a); });
+    CRITERIA.forEach(cr => { if (grid && grid[cr.k] <= 3 && axes.length < 3) axes.push(cr.a); });
+    if (!strengths.length) strengths.push(CRITERIA[0].s);
+    if (!axes.length) axes.push('Continuer à documenter vos réalisations par des résultats mesurables.');
+  }
+  const sig = ['Bien cordialement,', 'Léa Martin, Talent Acquisition France', '', 'Message rédigé avec l’assistance de MAZELIA, relu et validé par un·e recruteur·rice.'];
+  if (kind === 'offer') return { subject: `Bonne nouvelle : proposition pour le poste ${req.title}`, body: [
+    `Bonjour ${first},`, '', `Nous avons le plaisir de vous annoncer que votre candidature au poste de ${req.title} (${GRADES[req.grade]}, ${req.loc}) est retenue. Félicitations !`, '',
+    'CE QUI A FAIT LA DIFFÉRENCE', ...strengths.slice(0, 3).map(s => '• ' + s), '',
+    'POUR BIEN DÉMARRER', ...axes.slice(0, 2).map(s => '• ' + s), '',
+    'PROCHAINES ÉTAPES', '• Vous recevrez votre proposition écrite sous 48 h ouvrées.', '• Un échange avec votre futur manager est proposé pour répondre à vos questions.', '• Intégration prévue le lundi 5 janvier 2027 avec le programme d’onboarding des juniors.', '', ...sig] };
+  if (kind === 'reject_itw') return { subject: `Votre entretien pour le poste ${req.title} : notre retour`, body: [
+    `Bonjour ${first},`, '', `Merci pour le temps que vous nous avez consacré lors de votre entretien pour le poste de ${req.title}. Comme nous nous y étions engagés, voici un retour structuré, fondé uniquement sur les compétences observées.`, '',
+    'CE QUE NOUS AVONS APPRÉCIÉ', ...strengths.slice(0, 3).map(s => '• ' + s), '',
+    'VOS AXES DE PROGRESSION', ...axes.slice(0, 3).map(s => '• ' + s), '',
+    'NOTRE DÉCISION', 'Nous ne donnerons pas suite pour ce poste. Cette décision repose uniquement sur l’adéquation entre les compétences observées et les besoins actuels de la mission. Avec votre accord, votre profil rejoint notre vivier et vous sera reproposé si un poste correspond.', '', ...sig] };
+  if (kind === 'reject_screen') {
+    const sug = reqs.find(r => r.id === info.suggest);
+    return { subject: `Votre candidature ${req.title} : notre retour`, body: [
+      `Bonjour ${first},`, '', `Merci pour votre candidature au poste de ${req.title}. Votre CV a été lu intégralement, sans filtre sur l’établissement ou le parcours.`, '',
+      'COMPÉTENCES QUE NOUS AVONS IDENTIFIÉES', ...(info.skills || ['Compétences transférables identifiées dans votre parcours']).map(s => '• ' + s), '',
+      'ÉCARTS AVEC LES ATTENDUS DU POSTE', ...(info.gaps || ['Expérience sur les outils clés du poste']).map(s => '• ' + s), '',
+      'NOTRE DÉCISION', 'Nous ne retenons pas votre candidature pour ce poste.', '',
+      'ET ENSUITE ?', sug ? `• Votre profil correspond à un poste ouvert : ${sug.title} (${sug.loc}). Un clic suffit pour y postuler.` : '• Votre profil peut rejoindre notre vivier avec votre accord.', '• Une formation courte à la modélisation de processus renforcerait votre candidature.', '', ...sig] };
+  }
+  if (kind === 'invite') { const iv = info.invite || { date: 'Créneaux à choisir dans le lien ci-dessous', panel: 'Manager du pôle & chargé·e Talent Acquisition', format: 'Visioconférence ou sur site' };
+    return { subject: `Invitation à un entretien : ${req.title}`, body: [
+      `Bonjour ${first},`, '', `Votre candidature au poste de ${req.title} a retenu notre attention et nous souhaitons vous rencontrer.`, '',
+      'VOTRE ENTRETIEN', `• Date : ${iv.date}`, `• Format : ${iv.format}`, `• Interlocuteurs : ${iv.panel}`, '• Durée : 1 h 15, dont un cas pratique de 30 minutes', '',
+      'COMMENT VOUS PRÉPARER', '• Les questions sont identiques pour toutes les personnes reçues et portent sur vos expériences concrètes.', '• Le cas pratique ne demande aucune connaissance préalable de notre entreprise.', '• Si vous avez besoin d’un aménagement (temps, accessibilité, format), répondez simplement à ce message.', '', ...sig] }; }
+  return { subject: 'Décision en attente', body: ['La décision sur ce profil n’a pas encore été prise. Rendez-vous dans AI Matching & Fairness pour la finaliser.'] };
+}
+
+function Stars({ value, onChange, anchors }) {
+  return (
+    <div className="flex items-center gap-1" role="radiogroup">
+      {[1, 2, 3, 4, 5].map(n => (
+        <Tip key={n} text={`${n}/5 · ${anchors[n - 1]}`} width="w-48">
+          <button onClick={() => onChange(n)} role="radio" aria-checked={value === n} className={`h-7 w-7 rounded-md text-xs font-bold tnum transition ${n <= value ? 'bg-cap text-white' : 'bg-slate-100 text-muted hover:bg-cap/10'}`}>{n}</button>
+        </Tip>
+      ))}
+    </div>
+  );
+}
+
+const GEN_STEPS = ['Analyse sémantique des notes', 'Détection des biais (origine, genre, âge)', 'Neutralisation et reformulation factuelle', 'Rattachement à la grille d’évaluation', 'Rédaction bienveillante et contrôle de ton'];
+
+function EmailView({ msg, first, delivered, edited }) {
+  return (
+    <div className="rounded-2xl border border-line bg-white shadow-sm overflow-hidden">
+      <div className="px-4 py-3 border-b border-line bg-canvas/60 flex items-center gap-3">
+        <span className="h-9 w-9 rounded-full bg-cap text-white grid place-items-center"><Icon name="Mail" size={16} /></span>
+        <div className="min-w-0 flex-1 leading-tight">
+          <div className="text-sm font-semibold truncate">Talent Acquisition France</div>
+          <div className="text-[11px] text-muted truncate">À : {first} · {delivered ? 'reçu à l’instant' : 'aperçu avant envoi'}</div>
+        </div>
+        {edited && <Pill tone="vib" icon="PenLine">Modifié par un humain</Pill>}
+        {delivered ? <Pill tone="emer" icon="CheckCheck">Reçu</Pill> : <Pill tone="amb" icon="Eye">Aperçu</Pill>}
+      </div>
+      <div className="px-5 py-4">
+        <div className="font-display font-semibold text-base leading-snug mb-3">{msg.subject}</div>
+        <div className="text-[13.5px] leading-relaxed flex flex-col">
+          {msg.body.map((l, i) => {
+            if (!l) return <div key={i} className="h-3" />;
+            if (/^[A-ZÀ-Ü’' ?,:É]+$/.test(l) && l.length > 4) return <div key={i} className="eyebrow text-cap mt-1 mb-1">{l}</div>;
+            if (l.startsWith('• ')) return <div key={i} className="flex gap-2 pl-1 py-0.5"><span className="text-cap mt-[1px]">●</span><span>{l.slice(2)}</span></div>;
+            if (l.startsWith('Message rédigé')) return <div key={i} className="text-[11px] text-muted italic border-t border-line pt-2">{l}</div>;
+            return <div key={i}>{l}</div>;
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Experience({ reqs, cands, expId, setExpId, toast, go }) {
+  const all = useMemo(() => Object.entries(cands).flatMap(([rid, l]) => l.filter(c => c.exp).map(c => ({ ...c, reqId: rid }))), [cands]);
+  const cur = all.find(c => c.id === expId) || all[0];
+  const req = reqs.find(r => r.id === cur.reqId);
+  const info = CASE_INFO[cur.id] || {};
+  const kind = kindOf(cur);
+  const hasItw = kind === 'offer' || kind === 'reject_itw';
+  const [notes, setNotes] = useState(() => Object.fromEntries(Object.entries(CASE_INFO).map(([k, v]) => [k, v.notes || ''])));
+  const [grids, setGrids] = useState(() => Object.fromEntries(Object.entries(CASE_INFO).filter(([, v]) => v.grid).map(([k, v]) => [k, v.grid])));
+  const [out, setOut] = useState({});
+  const [gen, setGen] = useState(null);
+  const [reviewed, setReviewed] = useState({});
+  const [sent, setSent] = useState({});
+  const [editing, setEditing] = useState({});
+  const [keep, setKeep] = useState({});
+  const timers = useRef([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  useEffect(() => { timers.current.forEach(clearTimeout); setGen(null); }, [cur.id]);
+
+  const n = notes[cur.id] || ''; const grid = grids[cur.id] || { com: 3, cur: 3, cas: 3, pos: 3 };
+  const flags = useMemo(() => analyze(n), [n]);
+  const res = out[cur.id];
+  const generate = () => {
+    timers.current.forEach(clearTimeout); timers.current = [];
+    setOut(p => ({ ...p, [cur.id]: null })); setReviewed(p => ({ ...p, [cur.id]: false })); setSent(p => ({ ...p, [cur.id]: false }));
+    setGen(0);
+    GEN_STEPS.forEach((_, i) => timers.current.push(setTimeout(() => setGen(i + 1), 420 * (i + 1))));
+    timers.current.push(setTimeout(() => { const m0 = buildMessage({ c: cur, req, reqs, info, notes: n, grid }); setOut(p => ({ ...p, [cur.id]: { msg: m0, orig: m0, edited: false, flags: analyze(n) } })); setEditing(p => ({ ...p, [cur.id]: false })); setKeep(p => ({ ...p, [cur.id]: false })); setGen(null); }, 420 * (GEN_STEPS.length + 1)));
+  };
+  const msg = res ? res.msg : null;
+  const text = msg ? [msg.subject, '', ...msg.body].join('\n') : '';
+  const copy = async () => { try { await navigator.clipboard.writeText(text); toast({ msg: 'Message copié.', icon: 'Copy' }); } catch (e) { toast({ msg: 'Copie refusée par le navigateur : sélectionnez le texte de l’aperçu.', icon: 'Copy', tone: 'amb' }); } };
+  const groups = { social: 0, demo: 0, tone: 0 }; (res ? res.flags : []).forEach(f => groups[f.group]++);
+  const editFlags = useMemo(() => msg ? analyze(msg.subject + '\n' + msg.body.join('\n')) : [], [msg]);
+  const eg = { social: 0, demo: 0, tone: 0 }; editFlags.forEach(f => eg[f.group]++);
+  const isEditing = !!editing[cur.id];
+  const updateMsg = patch => { setOut(p => ({ ...p, [cur.id]: { ...p[cur.id], msg: { ...p[cur.id].msg, ...patch }, edited: true } })); setReviewed(p => ({ ...p, [cur.id]: false })); setKeep(p => ({ ...p, [cur.id]: false })); };
+  const restore = () => { setOut(p => ({ ...p, [cur.id]: { ...p[cur.id], msg: p[cur.id].orig, edited: false } })); setReviewed(p => ({ ...p, [cur.id]: false })); setKeep(p => ({ ...p, [cur.id]: false })); };
+  const blocked = editFlags.length > 0 && !keep[cur.id];
+
+  const portal = [
+    { l: 'Candidature reçue', d: 'Accusé de réception sous 24 h', done: true },
+    { l: 'CV analysé', d: 'Lecture intégrale, anonymisée', done: true },
+    { l: kind === 'reject_screen' ? 'Retour après analyse' : 'Entretien', d: kind === 'invite' ? (info.invite ? info.invite.date.split(',')[0] : 'À planifier') : 'Réalisé', done: kind !== 'invite' },
+    { l: 'Décision & feedback', d: sent[cur.id] ? 'Message reçu' : 'En cours', done: !!sent[cur.id], hide: kind === 'invite' || kind === 'reject_screen' },
+  ].filter(s => !s.hide);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {[['Délai moyen de réponse', '3,8 j', 'vs 21 j avant MAZELIA', 'Timer', [21, 15, 9, 6, 4.5, 3.8]], ['Candidats avec un feedback', '100 %', '312 feedbacks relus et envoyés', 'MailCheck', [41, 63, 80, 94, 99, 100]], ['NPS candidat', '+46', '+31 pts sur 12 mois', 'Smile', [15, 22, 30, 37, 42, 46]], ['Conformité éthique des messages', '99,8 %', 'contrôle automatique + relecture humaine', 'ShieldCheck', [97, 98.5, 99.1, 99.4, 99.6, 99.8]]].map(([l, v, s, ic, sp]) => (
+          <Card key={l} className="p-4">
+            <div className="flex items-center gap-2 text-xs text-muted font-medium"><Icon name={ic} size={15} className="text-cap" />{l}</div>
+            <div className="flex items-end justify-between gap-2 mt-2"><div className="font-display text-3xl font-bold tnum">{v}</div><Spark pts={sp} color="#10B981" /></div>
+            <div className="text-xs text-[#047857] font-semibold mt-1">{s}</div>
+          </Card>
+        ))}
+      </div>
+
+      <div className="grid lg:grid-cols-[260px_minmax(0,1fr)] gap-5">
+        <Card className="p-3 h-fit">
+          <div className="eyebrow text-muted px-2 pt-1 pb-2">Messages à envoyer</div>
+          <ul className="flex flex-col gap-1">
+            {all.map(c => { const k = kindOf(c); const [l, t, ic] = KIND_LABEL[k];
+              return (
+                <li key={c.id}>
+                  <button onClick={() => setExpId(c.id)} className={`w-full text-left rounded-lg px-3 py-2.5 transition ${c.id === cur.id ? 'bg-cap/[0.07] ring-1 ring-cap/30' : 'hover:bg-canvas'}`}>
+                    <div className="flex items-center gap-2"><span className="font-mono text-sm font-semibold">#{c.id}</span>{sent[c.id] && <Icon name="CheckCheck" size={14} className="text-emer" />}<span className="ml-auto font-mono text-[10px] text-muted">{c.reqId}</span></div>
+                    <div className="mt-1"><Pill tone={t} icon={ic}>{l}</Pill></div>
+                  </button>
+                </li>
+              ); })}
+          </ul>
+        </Card>
+
+        <div className="grid xl:grid-cols-2 gap-5 min-w-0">
+          <Card className="p-5 flex flex-col gap-4 min-w-0">
+            <div>
+              <div className="eyebrow text-cap">Côté recruteur</div>
+              <h3 className="font-display font-semibold text-base leading-snug">{KIND_LABEL[kind][0]} · #{cur.id}</h3>
+              <p className="text-xs text-muted">{req.title} · {GRADES[req.grade]} · <StatusPill s={cur.status} /></p>
+            </div>
+            {kind === 'pending' ? (
+              <div className="rounded-lg border border-dashed border-line p-6 text-center text-sm text-muted">
+                Décision en attente sur ce profil.<br />
+                <button onClick={() => go('matching')} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-cap text-white px-4 py-2 text-sm font-semibold"><Icon name="Scale" size={16} />Finaliser la décision</button>
+              </div>
+            ) : (<>
+              {hasItw && (
+                <details className="rounded-lg border border-line group" open>
+                  <summary className="cursor-pointer list-none px-3 py-2.5 flex items-center justify-between text-sm font-semibold"><span className="flex items-center gap-2"><Icon name="Radar" size={15} className="text-cap" />Profil 360° post-entretien</span><Icon name="ChevronDown" size={15} className="text-muted group-open:rotate-180 transition" /></summary>
+                  <div className="px-3 pb-3"><InterviewRadar cands={[cur]} compact /></div>
+                </details>
+              )}
+              {hasItw && (
+                <div className="rounded-lg border border-line divide-y divide-line">
+                  {CRITERIA.map(cr => (
+                    <div key={cr.k} className="px-3 py-2 flex items-center justify-between gap-2">
+                      <div className="text-sm font-medium flex items-center gap-2 min-w-0"><Icon name={cr.icon} size={15} className="text-cap" /><span className="truncate">{cr.label}</span></div>
+                      <Stars value={grid[cr.k]} anchors={cr.anchors} onChange={v => setGrids(p => ({ ...p, [cur.id]: { ...grid, [cr.k]: v } }))} />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {hasItw ? (<>
+                <label htmlFor="notes" className="text-sm font-semibold flex items-center gap-2 -mb-2"><Icon name="NotebookPen" size={16} className="text-muted" />Notes brutes de l’entretien (modifiables)</label>
+                <textarea id="notes" value={n} onChange={e => setNotes(p => ({ ...p, [cur.id]: e.target.value }))} rows={6} className="w-full rounded-lg border border-line bg-[#FFFDF6] p-3 text-sm leading-relaxed font-mono focus:outline-none focus:ring-2 focus:ring-vib/40 resize-y" />
+                <div className="rounded-lg border border-amb/30 bg-amb/[0.06] p-3">
+                  <div className="text-xs font-semibold flex items-center gap-1.5 text-[#a16207] mb-2"><Icon name="TriangleAlert" size={14} />{flags.length} expression{flags.length > 1 ? 's' : ''} à risque détectée{flags.length > 1 ? 's' : ''}</div>
+                  {flags.length === 0 ? <div className="text-xs text-muted">Notes factuelles, rien à neutraliser.</div> : (
+                    <ul className="flex flex-col gap-1.5">{flags.map((f, i) => <li key={i} className="text-xs flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><span className="font-mono bg-white border border-amb/40 rounded px-1.5 line-through decoration-amb/70">{f.match}</span><span className="font-semibold">{f.cat}</span><span className="text-muted">→ {f.action}</span></li>)}</ul>
+                  )}
+                </div>
+              </>) : (
+                <div className="rounded-lg bg-canvas p-3 text-xs text-muted leading-relaxed flex gap-2"><Icon name="FileSearch" size={16} className="text-cap" />
+                  {kind === 'invite' ? 'Message construit à partir du planning d’entretien et du guide de préparation standard, identique pour tous les candidats.' : 'Message construit à partir de l’explication du score : compétences identifiées, écarts avec le poste, et postes ouverts compatibles.'}
+                </div>
+              )}
+              <button onClick={generate} disabled={gen !== null} className="inline-flex items-center justify-center gap-2 rounded-lg bg-cap text-white px-4 py-2.5 text-sm font-semibold hover:bg-[#005f93] disabled:opacity-60">
+                <Icon name={gen !== null ? 'LoaderCircle' : 'WandSparkles'} size={16} className={gen !== null ? 'spin' : ''} />{gen !== null ? 'Génération en cours…' : 'Générer le message sécurisé'}
+              </button>
+              {gen !== null && (
+                <div className="rounded-lg border border-line p-3 flex flex-col gap-2 fade-in">
+                  {GEN_STEPS.map((s, i) => <div key={i} className={`flex items-center gap-2 text-sm ${i < gen ? '' : i === gen ? 'text-cap' : 'text-slate-300'}`}><Icon name={i < gen ? 'CircleCheck' : i === gen ? 'LoaderCircle' : 'Circle'} size={15} className={i < gen ? 'text-emer' : i === gen ? 'spin' : ''} />{s}</div>)}
+                </div>
+              )}
+              {res && gen === null && (
+                <div className="flex flex-col gap-3 fade-in">
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {[
+                      ['Aucun biais d’origine sociale / scolaire', eg.social, groups.social ? `${groups.social} neutralisation(s)` : 'Aucune occurrence'],
+                      ['Aucun biais de genre / âge', eg.demo, groups.demo ? `${groups.demo} neutralisation(s)` : 'Aucune occurrence'],
+                      ['Ton bienveillant & constructif', eg.tone, 'Indice de bienveillance 0,96'],
+                      ['Centré sur les compétences', 0, '100 % des points rattachés à la grille'],
+                    ].map(([t, bad, d]) => (
+                      <div key={t} className={`rounded-lg px-3 py-2 flex gap-2 border ${bad ? 'bg-amb/[0.08] border-amb/40' : 'bg-emer/[0.08] border-emer/25'}`}>
+                        <Icon name={bad ? 'TriangleAlert' : 'CircleCheck'} size={15} className={`${bad ? 'text-amb' : 'text-emer'} mt-0.5`} />
+                        <div className="leading-tight"><div className="text-xs font-semibold">{bad ? t.replace('Aucun biais', 'Risque de biais') : t}</div><div className="text-[11px] text-muted">{bad ? `${bad} expression(s) dans votre version` : d}</div></div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-lg border border-line">
+                    <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-sm font-semibold flex items-center gap-2"><Icon name="PenLine" size={15} className="text-cap" />Message final{res.edited && <Pill tone="vib">Modifié</Pill>}</div>
+                      <div className="flex gap-2">
+                        {res.edited && <button onClick={restore} className="text-xs font-semibold text-muted hover:text-cap inline-flex items-center gap-1"><Icon name="RotateCcw" size={12} />Rétablir la version générée</button>}
+                        <button onClick={() => setEditing(p => ({ ...p, [cur.id]: !isEditing }))} className={`rounded-lg px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 ${isEditing ? 'bg-ink text-white' : 'border border-cap text-cap hover:bg-cap/5'}`}><Icon name={isEditing ? 'Check' : 'PenLine'} size={13} />{isEditing ? 'Terminer la modification' : 'Modifier le message'}</button>
+                      </div>
+                    </div>
+                    {isEditing && (
+                      <div className="px-3 pb-3 flex flex-col gap-2 fade-in">
+                        <label htmlFor="mail-subject" className="text-[11px] font-semibold text-muted">Objet</label>
+                        <input id="mail-subject" value={msg.subject} onChange={e => updateMsg({ subject: e.target.value })} className="w-full rounded-lg border border-line px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-vib/40" />
+                        <label htmlFor="mail-body" className="text-[11px] font-semibold text-muted">Corps du message <span className="font-normal">(les lignes en MAJUSCULES deviennent des titres, « • » crée une puce)</span></label>
+                        <textarea id="mail-body" value={msg.body.join('\n')} onChange={e => updateMsg({ body: e.target.value.split('\n') })} rows={16} className="w-full rounded-lg border border-line p-3 text-[13px] leading-relaxed focus:outline-none focus:ring-2 focus:ring-vib/40 resize-y" />
+                        <div className="text-[11px] text-muted flex items-center gap-1"><Icon name="ScanSearch" size={12} />Vos modifications sont revérifiées en direct par les mêmes garde-fous. L’aperçu côté candidat se met à jour.</div>
+                      </div>
+                    )}
+                    {editFlags.length > 0 && (
+                      <div className="mx-3 mb-3 rounded-lg border border-amb/40 bg-amb/[0.07] p-3">
+                        <div className="text-xs font-semibold text-[#a16207] flex items-center gap-1.5 mb-1.5"><Icon name="TriangleAlert" size={14} />Votre version contient {editFlags.length} expression{editFlags.length > 1 ? 's' : ''} à risque</div>
+                        <ul className="flex flex-col gap-1 mb-2">{editFlags.map((f, i) => <li key={i} className="text-xs"><span className="font-mono bg-white border border-amb/40 rounded px-1.5">{f.match}</span> <b>{f.cat}</b> <span className="text-muted">· {f.action}</span></li>)}</ul>
+                        <label className="flex items-start gap-2 text-xs cursor-pointer"><input id="keep" type="checkbox" checked={!!keep[cur.id]} onChange={e => setKeep(p => ({ ...p, [cur.id]: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[#F59E0B]" />Je maintiens ma formulation en connaissance de cause (décision tracée dans le journal d’audit).</label>
+                      </div>
+                    )}
+                  </div>
+                  <label className="flex items-start gap-2 text-sm cursor-pointer"><input id="reviewed" type="checkbox" checked={!!reviewed[cur.id]} onChange={e => setReviewed(p => ({ ...p, [cur.id]: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-[#0070AD]" /><span>J’ai relu et je valide ce message <span className="text-muted">(Human-in-the-Loop obligatoire)</span></span></label>
+                  <div className="flex flex-wrap gap-2 justify-end">
+                    <button onClick={copy} className="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:border-cap/40"><Icon name="Copy" size={16} />Copier</button>
+                    <button disabled={!reviewed[cur.id] || sent[cur.id] || blocked} onClick={() => { setSent(p => ({ ...p, [cur.id]: true })); setEditing(p => ({ ...p, [cur.id]: false })); toast({ msg: `Message ${res.edited ? 'modifié et validé par un humain, ' : ''}envoyé à #${cur.id} (simulation de démo).`, icon: 'Send' }); }} className="inline-flex items-center gap-2 rounded-lg bg-emer text-white px-4 py-2 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed"><Icon name={sent[cur.id] ? 'CircleCheck' : 'Send'} size={16} />{sent[cur.id] ? 'Envoyé' : 'Envoyer au candidat'}</button>
+                  </div>
+                </div>
+              )}
+            </>)}
+          </Card>
+
+          <div className="flex flex-col gap-4 min-w-0">
+            <div className="eyebrow text-cap">Côté candidat</div>
+            {msg ? <EmailView msg={msg} first={info.first || 'Candidat·e'} delivered={!!sent[cur.id]} edited={!!res.edited} /> : (
+              <div className="rounded-2xl border border-dashed border-line bg-white p-8 text-center">
+                <Icon name="Smartphone" size={28} className="text-cap mx-auto mb-2" />
+                <div className="text-sm font-semibold">Le message reçu par le candidat s’affichera ici</div>
+                <div className="text-xs text-muted mt-1">Générez le message côté recruteur pour voir exactement ce que la personne recevra.</div>
+              </div>
+            )}
+            <Card className="p-4">
+              <div className="text-sm font-semibold flex items-center gap-2 mb-3"><Icon name="Route" size={16} className="text-cap" />Portail « Où en est ma candidature ? »</div>
+              <ol className="flex flex-col gap-3">
+                {portal.map((s, i) => (
+                  <li key={i} className="flex gap-3 items-start">
+                    <span className={`h-6 w-6 rounded-full grid place-items-center shrink-0 ${s.done ? 'bg-emer text-white' : 'border-2 border-amb text-amb bg-white'}`}><Icon name={s.done ? 'Check' : 'Clock'} size={12} /></span>
+                    <div className="leading-tight"><div className="text-sm font-medium">{s.l}</div><div className="text-[11px] text-muted">{s.d}</div></div>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-3 text-[11px] text-muted">Le candidat peut demander à tout moment l’explication de sa décision et l’intervention d’un humain (RGPD art. 22).</div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =====================================================================
+   APP SHELL
+   ===================================================================== */
+const VIEWS = [
+  { k: 'intake', l: 'Candidate Intake', fr: 'Dépôt des CV', ic: 'FileUp', step: 'Source' },
+  { k: 'matching', l: 'AI Matching & Fairness', fr: 'Scoring en deux temps', ic: 'Scale', step: 'Match → Fairness' },
+  { k: 'insights', l: 'HR Insights', fr: 'Funnel · Sources · Équité', ic: 'LayoutDashboard', step: 'HR Insights' },
+  { k: 'experience', l: 'Candidate Experience', fr: 'Message final au candidat', ic: 'Mail', step: 'Candidate Experience' },
+];
+
+const EXT = ['svg', 'png', 'jpg', 'jpeg', 'webp', 'SVG', 'PNG', 'JPG', 'JPEG'];
+const LOGO_WHITE = EXT.map(e => ({ src: 'capgemini-logo-blanc.' + e, white: true }));
+const LOGO_COLOR = EXT.map(e => ({ src: 'capgemini-logo.' + e, white: false }));
+const LOGO_KEY = 'mazelia-logo-v1';
+function readStoredLogo() { try { return JSON.parse(localStorage.getItem(LOGO_KEY) || 'null'); } catch (e) { return null; } }
+
+function Logo({ dark = false }) {
+  // 1) Logo chargé via le bouton (mémorisé dans ce navigateur), sinon 2) fichier capgemini-logo-blanc.* / capgemini-logo.* à côté de index.html.
+  const srcs = dark ? [...LOGO_WHITE, ...LOGO_COLOR] : [...LOGO_COLOR, ...LOGO_WHITE];
+  const [custom, setCustom] = useState(readStoredLogo);
+  const [i, setI] = useState(0);
+  const [err, setErr] = useState('');
+  const inputRef = useRef();
+  const pick = f => {
+    if (!f) return;
+    setErr('');
+    const white = /blanc|white|negati|reverse/i.test(f.name);
+    const save = src => { const v = { src, white }; setCustom(v); try { localStorage.setItem(LOGO_KEY, JSON.stringify(v)); } catch (e) {} };
+    const r = new FileReader();
+    if (/svg/i.test(f.type) || /\.svg$/i.test(f.name)) {
+      r.onload = () => {
+        let t = String(r.result);
+        if (/<svg/i.test(t) && !/xmlns=/i.test(t)) t = t.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+        save('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t));
+      };
+      r.readAsText(f);
+    } else { r.onload = () => save(String(r.result)); r.readAsDataURL(f); }
+  };
+  const remove = () => { setCustom(null); setI(0); try { localStorage.removeItem(LOGO_KEY); } catch (e) {} };
+  const cur = custom || srcs[i];
+  const backing = dark && cur && !cur.white;
+  return (
+    <div className="flex flex-col gap-2">
+      <input ref={inputRef} type="file" accept="image/*,.svg" className="hidden" onChange={e => { pick(e.target.files[0]); e.target.value = ''; }} />
+      {cur ? (
+        <span className="group relative self-start inline-flex">
+          <button onClick={() => inputRef.current && inputRef.current.click()} title="Cliquer pour changer le logo" className={`inline-flex ${backing ? 'bg-white rounded-md px-2 py-1.5' : ''}`}>
+            <img src={cur.src} alt="Capgemini" className={`${dark ? 'h-12 max-w-[210px]' : 'h-8 max-w-[180px]'} w-auto object-contain`}
+              onError={() => { if (custom) { setErr('Ce fichier ne s’affiche pas. Essayez la version PNG du logo.'); remove(); } else setI(i + 1); }} />
+          </button>
+          {custom && <button onClick={remove} title="Retirer le logo" className="absolute -top-2 -right-2 h-5 w-5 rounded-full bg-white text-dgrey text-xs font-bold shadow hidden group-hover:grid place-items-center">×</button>}
+        </span>
+      ) : (dark ? (
+        <button onClick={() => inputRef.current && inputRef.current.click()}
+          className="self-start h-9 px-3 rounded-md border border-dashed border-white/50 text-[11px] font-semibold text-white/80 hover:bg-white/10 inline-flex items-center gap-1.5">
+          <Icon name="ImagePlus" size={14} />Ajouter le logo
+        </button>
+      ) : null)}
+      {err && <div className="text-[10px] text-amb">{err}</div>}
+      <div className="leading-none">
+        <span className={`font-display font-bold tracking-[0.12em] text-[15px] ${dark ? 'text-white' : 'text-cap'}`}>MAZELIA</span>
+        <span className={`text-[12px] font-medium ${dark ? 'text-white/80' : 'text-dgrey'}`}> for Capgemini</span>
+        <div className={`text-[10px] mt-1 ${dark ? 'text-white/60' : 'text-muted'}`}>Recrutement inclusif par les compétences</div>
+      </div>
+    </div>
+  );
+}
+
+let QID = 0;
+function App() {
+  const initial = (location.hash || '').slice(1);
+  const [view, setView] = useState(VIEWS.some(v => v.k === initial) ? initial : 'intake');
+  const [anon, setAnon] = useState(true);
+  const [reqs, setReqs] = useState(REQS0);
+  const [cands, setCands] = useState(initialCands);
+  const [reqId, setReqId] = useState('R-1184');
+  const [target, setTarget] = useState('R-1207');
+  const [queue, setQueue] = useState([]);
+  const [expId, setExpId] = useState('S-077');
+  const [toastState, setToastState] = useState(null);
+  const tRef = useRef();
+  const toast = t => { setToastState(t); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToastState(null), 4200); };
+
+  useEffect(() => { const on = () => { const h = location.hash.slice(1); if (VIEWS.some(v => v.k === h)) setView(h); }; window.addEventListener('hashchange', on); return () => window.removeEventListener('hashchange', on); }, []);
+  const go = k => { setView(k); try { history.replaceState(null, '', '#' + k); } catch (e) {} window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const openMatching = id => { setReqId(id); go('matching'); };
+  const openExperience = id => { setExpId(id); go('experience'); };
+
+  // Pipeline d'ingestion : fait avancer les CV déposés d'une étape toutes les 650 ms
+  useEffect(() => {
+    if (!queue.some(q => q.stage < 3)) return;
+    const t = setTimeout(() => {
+      const created = queue.filter(q => q.stage === 2).map(q => {
+        const [c] = genCands(q.reqId, 1, 70, q.seed, () => 'Nouveau');
+        return { ...c, id: q.cid, source: q.source, isNew: true, qid: q.qid, reqId: q.reqId };
+      });
+      const scoreOf = Object.fromEntries(created.map(c => [c.qid, c.init]));
+      setQueue(qs => qs.map(q => q.stage >= 3 ? q : { ...q, stage: q.stage + 1, score: scoreOf[q.qid] != null ? scoreOf[q.qid] : q.score }));
+      if (created.length) {
+        setCands(p => { const next = { ...p }; created.forEach(({ qid, reqId: rid, ...c }) => { next[rid] = [c, ...(next[rid] || [])]; }); return next; });
+        setReqs(p => p.map(r => created.some(c => c.reqId === r.id) && r.stage === 'sourcing' ? { ...r, stage: 'screening', case: 'Premiers CV reçus : shortlist à valider' } : r));
+      }
+    }, 650);
+    return () => clearTimeout(t);
+  }, [queue]);
+
+  const addFiles = (names, rid, source) => {
+    const L = 'CDEFGHJLNRTW';
+    setQueue(q => [...q, ...names.map((f, i) => { QID++; return { qid: QID, file: f, reqId: rid, source, stage: 0, seed: Date.now() % 100000 + QID * 17, cid: L[(QID * 7) % L.length] + '-' + (300 + ((QID * 137) % 600)) }; })]);
+    toast({ msg: `${names.length} CV reçus pour ${rid}. Pseudonymisation en cours.`, icon: 'FileUp' });
+  };
+
+  const cur = VIEWS.find(v => v.k === view); const ci = VIEWS.findIndex(v => v.k === view);
+
+  return (
+    <div className="min-h-screen">
+      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-navy text-white z-30">
+        <div className="px-5 py-5 border-b border-white/10"><Logo dark /></div>
+        <nav className="p-3 flex flex-col gap-1" aria-label="Navigation principale">
+          <div className="eyebrow text-white/60 px-3 pt-2 pb-1">Parcours de bout en bout</div>
+          {VIEWS.map((v, i) => (
+            <button key={v.k} onClick={() => go(v.k)} aria-current={view === v.k ? 'page' : undefined} className={`flex items-start gap-3 rounded-lg px-3 py-2.5 text-left transition ${view === v.k ? 'bg-cap text-white shadow-sm' : 'text-white/90 hover:bg-white/10'}`}>
+              <span className={`mt-0.5 h-5 w-5 rounded-full grid place-items-center text-[10px] font-bold shrink-0 ${view === v.k ? 'bg-white text-cap' : 'bg-white/15 text-white'}`}>{i + 1}</span>
+              <span className="leading-tight"><span className="block text-sm font-semibold">{v.l}</span><span className={`block text-[11px] mt-0.5 ${view === v.k ? 'text-white/80' : 'text-white/60'}`}>{v.fr}</span></span>
+            </button>
+          ))}
+        </nav>
+        <div className="mt-auto p-4">
+          <div className="rounded-xl bg-white/[0.07] border border-white/10 p-4">
+            <div className="flex items-center gap-2 text-sm font-semibold"><Icon name="ShieldCheck" size={16} className="text-zest" />Gouvernance IA</div>
+            <div className="text-xs text-white/70 mt-1 leading-relaxed">Comité éthique trimestriel · registre AI Act à jour · modèle v4.1</div>
+            <div className="mt-3 flex items-center gap-2 text-xs"><span className="h-2 w-2 rounded-full bg-zest animate-pulse" />Tous les contrôles au vert</div>
+          </div>
+        </div>
+      </aside>
+
+      <div className="lg:pl-64 min-w-0">
+        <div className="bg-gradient-to-r from-navy via-[#00508F] to-cap text-white/90 text-[11px] leading-snug">
+          <div className="gutter py-2 flex items-center gap-2 max-w-[1440px] mx-auto">
+            <Icon name="ShieldCheck" size={13} className="text-zest" />
+            <span><b className="text-white tracking-wide">MAZELIA for Capgemini</b> — Moteur d’évaluation universelle des compétences <span className="text-white/40">|</span> Conforme RGPD, AI Act & RGAA <span className="text-white/40">|</span> Décision finale 100 % humaine (Human-in-the-Loop)</span>
+          </div>
+        </div>
+        <header className="bg-white border-b border-line">
+          <div className="gutter py-3 max-w-[1440px] mx-auto flex items-center gap-4">
+            <div className="lg:hidden"><Logo /></div>
+            <div className="hidden lg:block min-w-0">
+              <div className="text-[11px] text-muted flex items-center gap-1">Capgemini · Talent Acquisition France <Icon name="ChevronRight" size={12} /> Étape {ci + 1} sur 4</div>
+              <h1 className="font-display text-lg font-semibold leading-tight">{cur.l} <span className="text-muted font-normal text-base">· {cur.fr}</span></h1>
+            </div>
+            <div className="ml-auto flex items-center gap-2">
+              <Pill tone="amb" icon="FlaskConical" className="hidden sm:inline-flex">Prototype · données fictives</Pill>
+              <div className="flex items-center gap-2 pl-2 border-l border-line">
+                <span className="h-8 w-8 rounded-full bg-cap/10 text-cap text-xs font-bold grid place-items-center">LM</span>
+                <div className="hidden md:block leading-tight"><div className="text-sm font-semibold">Léa Martin</div><div className="text-[11px] text-muted">Talent Acquisition</div></div>
+              </div>
+            </div>
+          </div>
+          <div className="gutter max-w-[1440px] mx-auto pb-3">
+            <div className="flex items-center gap-1 scroll-x">
+              {['Source', 'Match', 'Fairness', 'HR Insights', 'Candidate Experience'].map((s, i) => {
+                const vi = [0, 1, 1, 2, 3][i]; const on = vi === ci;
+                return (
+                  <React.Fragment key={s}>
+                    {i > 0 && <Icon name="ChevronRight" size={14} className="text-slate-300" />}
+                    <button onClick={() => go(VIEWS[vi].k)} className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition ${on ? 'bg-cap text-white' : vi < ci ? 'bg-cap/10 text-cap' : 'text-muted hover:bg-canvas'}`}>{s}</button>
+                  </React.Fragment>
+                );
+              })}
+            </div>
+          </div>
+        </header>
+
+        <main className="gutter py-6 max-w-[1440px] mx-auto">
+          <div key={view} className="fade-in">
+            {view === 'intake' && <Intake reqs={reqs} cands={cands} queue={queue} addFiles={addFiles} target={target} setTarget={setTarget} openMatching={openMatching} />}
+            {view === 'matching' && <Matching reqs={reqs} setReqs={setReqs} cands={cands} setCands={setCands} reqId={reqId} setReqId={setReqId} anon={anon} setAnon={setAnon} toast={toast} go={go} openExperience={openExperience} />}
+            {view === 'insights' && <Insights reqs={reqs} cands={cands} toast={toast} />}
+            {view === 'experience' && <Experience reqs={reqs} cands={cands} expId={expId} setExpId={setExpId} toast={toast} go={go} />}
+          </div>
+          <div className="mt-8 flex justify-between gap-3">
+            {ci > 0 ? <button onClick={() => go(VIEWS[ci - 1].k)} className="inline-flex items-center gap-2 text-sm font-semibold text-muted hover:text-cap"><Icon name="ArrowLeft" size={16} />{VIEWS[ci - 1].l}</button> : <span />}
+            {ci < 3 && <button onClick={() => go(VIEWS[ci + 1].k)} className="inline-flex items-center gap-2 rounded-lg bg-ink text-white px-4 py-2 text-sm font-semibold">Étape suivante : {VIEWS[ci + 1].l}<Icon name="ArrowRight" size={16} /></button>}
+          </div>
+        </main>
+        <footer className="gutter pb-8 max-w-[1440px] mx-auto text-[11px] text-muted flex flex-wrap gap-x-4 gap-y-1">
+          <span>MAZELIA for Capgemini · prototype de démonstration</span><span>Personnes et chiffres fictifs, ordres de grandeur indicatifs</span><span>Accessibilité visée : RGAA 4.1 niveau AA</span>
+        </footer>
+      </div>
+      <Toast toast={toastState} onAction={a => { setToastState(null); openExperience(a.id); }} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
